@@ -63,7 +63,8 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 #mapwrap{height:calc(100vh - 200px);min-height:380px;cursor:crosshair;user-select:none;-webkit-user-select:none}
 #stage{position:absolute;left:0;top:0;width:6168px;height:4722px;transform-origin:0 0;will-change:transform}
 #map{width:6168px;height:4722px;max-width:none;display:block;pointer-events:none}
-#ov{position:absolute;left:0;top:0;inset:auto;width:6168px;height:4722px;cursor:inherit}
+#ov{position:absolute;inset:0 auto auto 0;width:6168px;height:4722px;cursor:inherit}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .zb{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;line-height:1}
 .zb button{width:36px;height:36px;font-size:20px;padding:0}
 #rd{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.65);color:#fff;font:12px/1 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:6px;pointer-events:none;line-height:1.2;display:block}
@@ -83,9 +84,10 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 <main>
 <section class="card">
 <div id="mapwrap"><div id="stage"><img id="map" alt="Carta náutica dos Portos de Vitória e Tubarão" src="mapa.jpg" draggable="false"><svg id="ov" viewBox="0 0 6168 4722"></svg></div>
+<canvas id="fx"></canvas>
 <div class="zb"><button id="zi" title="Aproximar">+</button><button id="zo" title="Afastar">−</button><button id="zf" title="Ajustar à tela">⤢</button></div>
 <div id="rd"></div></div>
-<div class="bar"><button id="bUndo">Desfazer ponto</button><button id="bClear">Limpar rota</button></div>
+<div class="bar"><button id="bUndo">Desfazer ponto</button><button id="bClear">Limpar rota</button><button id="bStr">Retificar curvas</button><button id="bFx" class="on">Animação</button></div>
 <div class="status" id="status"></div>
 </section>
 
@@ -97,13 +99,13 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 </div>
 <h2>Vento</h2>
 <div class="g2">
-<div><label>Velocidade (nós)</label><input id="wsp" type="number" min="0" step="1" value="10"></div>
+<div><label>Velocidade (nós)</label><input id="wsp" type="number" min="0" step="1" value="6"></div>
 <div><label>Vindo de (°, 0 = norte)</label><input id="wdr" type="number" min="0" max="360" step="5" value="90"></div>
 </div>
 <h2>Maré</h2>
 <div class="g2">
 <div><label>Estado</label><select id="tide"><option value="1">Enchente</option><option value="-1">Vazante</option><option value="0">Estofa (parada)</option></select></div>
-<div><label>Corrente (nós)</label><input id="csp" type="number" min="0" step="0.1" value="1"></div>
+<div><label>Corrente (nós)</label><input id="csp" type="number" min="0" step="0.1" value="0.5"></div>
 </div>
 <div class="g2">
 <div><label>Enchente corre para (°)</label><input id="cdr" type="number" min="0" max="360" step="5" value="0"></div>
@@ -126,6 +128,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 <h2>Como usar</h2>
 <ol><li>Na aba Calculadora, use a roda do mouse (ou os dedos, no celular) para dar zoom e arraste o mapa para mover.</li>
 <li>Clique no mapa para marcar a rota. Arraste os pontos para ajustar. As coordenadas do cursor aparecem no canto do mapa.</li>
+<li>Para curvar um trecho, arraste o losango ◆ que aparece no meio dele. Toque no losango para voltar à linha reta.</li>
 <li>Escolha remo ou vela e informe vento e maré do dia.</li></ol>
 <h2>Entendendo vento e maré</h2>
 <p><b>Vento:</b> informe de onde ele vem (0° = norte, 90° = leste). Vento vindo de frente reduz a velocidade; de trás, ajuda.</p>
@@ -166,7 +169,7 @@ mw.addEventListener("pointerdown",e=>{
   mw.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(P.size==2){mode="pinch";pinch=pd();moved=true;return}
   moved=false;start={x:e.clientX,y:e.clientY};
-  const t=e.target;if(t.dataset&&t.dataset.i!==undefined){mode="drag";drag=+t.dataset.i}else mode="pan";
+  const t=e.target;if(t.dataset&&t.dataset.i!==undefined){mode="drag";drag=+t.dataset.i}else if(t.dataset&&t.dataset.h!==undefined){mode="hdrag";drag=+t.dataset.h}else mode="pan";
 });
 mw.addEventListener("pointermove",e=>{
   const q=P.get(e.pointerId);
@@ -174,13 +177,15 @@ mw.addEventListener("pointermove",e=>{
   const dx=e.clientX-q.x,dy=e.clientY-q.y;q.x=e.clientX;q.y=e.clientY;
   if(mode=="pinch"&&P.size==2){const n=pd(),r=mw.getBoundingClientRect();v.tx+=n.cx-pinch.cx;v.ty+=n.cy-pinch.cy;zoomAt(n.cx-r.left,n.cy-r.top,n.d/pinch.d);pinch=n;return}
   if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)moved=true;
-  if(mode=="drag"&&moved){pts[drag]=pos(e);draw();calc()}
+  if(mode=="drag"&&moved){const p=pos(e);pts[drag].x=p.x;pts[drag].y=p.y;draw();calc()}
+  else if(mode=="hdrag"&&moved){const p=pos(e),a=pts[drag-1],b=pts[drag];b.o={x:2*(p.x-(a.x+b.x)/2),y:2*(p.y-(a.y+b.y)/2)};draw();calc()}
   else if(mode=="pan"&&moved){v.tx+=dx;v.ty+=dy;apply()}
   readout(e);
 });
 function up(e){
   if(!P.has(e.pointerId))return;P.delete(e.pointerId);
   if(mode=="pan"&&!moved&&P.size==0){const p=pos(e);if(p.x>=0&&p.y>=0&&p.x<=W&&p.y<=H){pts.push(p);draw();calc();readout(e)}}
+  if(mode=="hdrag"&&!moved&&P.size==0){pts[drag].o=null;draw();calc()}
   if(P.size==0){mode=null;drag=-1}else if(P.size==1){mode="pan";moved=true}
 }
 mw.addEventListener("pointerup",up);mw.addEventListener("pointercancel",up);
@@ -193,11 +198,16 @@ $("bClear").onclick=()=>{pts=[];draw();calc()};
 addEventListener("resize",()=>{if(v.init)fit()});
 
 function el(n,a){const x=document.createElementNS(NS,n);for(const k in a)x.setAttribute(k,a[k]);return x}
+function bez(i,t){const a=pts[i-1],b=pts[i],o=b.o;if(!o)return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+  const qx=(a.x+b.x)/2+o.x,qy=(a.y+b.y)/2+o.y,s=1-t;return{x:s*s*a.x+2*s*t*qx+t*t*b.x,y:s*s*a.y+2*s*t*qy+t*t*b.y}}
+function pathD(){let d="M"+pts[0].x+" "+pts[0].y;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];d+=b.o?" Q"+((a.x+b.x)/2+b.o.x)+" "+((a.y+b.y)/2+b.o.y)+" "+b.x+" "+b.y:" L"+b.x+" "+b.y}return d}
 function draw(){
   ov.innerHTML="";const u=1/v.k,r=11*u;
-  if(pts.length>1){const pp=pts.map(p=>p.x+","+p.y).join(" ");
-    ov.appendChild(el("polyline",{points:pp,fill:"none",stroke:"#fff","stroke-width":7*u,"stroke-linejoin":"round","stroke-linecap":"round"}));
-    ov.appendChild(el("polyline",{points:pp,fill:"none",stroke:"#e8590c","stroke-width":3.5*u,"stroke-linejoin":"round","stroke-linecap":"round"}))}
+  if(pts.length>1){const d=pathD(),o={d:d,fill:"none","stroke-linejoin":"round","stroke-linecap":"round"};
+    ov.appendChild(el("path",Object.assign({},o,{stroke:"#fff","stroke-width":7*u})));
+    ov.appendChild(el("path",Object.assign({},o,{stroke:"#e8590c","stroke-width":3.5*u})));
+    for(let i=1;i<pts.length;i++){const m=bez(i,.5);
+      ov.appendChild(el("rect",{x:m.x-6*u,y:m.y-6*u,width:12*u,height:12*u,transform:"rotate(45 "+m.x+" "+m.y+")",fill:"#fff",stroke:"#e8590c","stroke-width":2*u,"data-h":i,style:"cursor:grab"}))}}
   pts.forEach((p,i)=>{
     ov.appendChild(el("circle",{cx:p.x,cy:p.y,r:r,fill:"#0b6fb8",stroke:"#fff","stroke-width":2*u,"data-i":i,style:"cursor:grab"}));
     const t=el("text",{x:p.x,y:p.y+4*u,"text-anchor":"middle","font-size":12*u,fill:"#fff","font-weight":"700","pointer-events":"none"});t.textContent=i+1;ov.appendChild(t);
@@ -226,14 +236,16 @@ function calc(){
   const cd=(+$("cdr").value||0)+((+$("tide").value)<0?180:0);
   $("ac").firstElementChild.setAttribute("transform","rotate("+nrm(cd)+")");
   $("ac").style.opacity=(+$("tide").value)==0?.25:1;
-  st.className="status";st.textContent="Carta georreferenciada (Mercator, norte para cima). Role para dar zoom e arraste para mover.";
+  st.className="status";st.textContent="Zoom: roda do mouse ou pinça. Arraste o ◆ no meio de um trecho para curvá-lo; toque nele para desfazer.";
   if(pts.length<2){rows.innerHTML='<tr><td colspan="5" style="color:var(--mu);text-align:left">Marque ao menos 2 pontos.</td></tr>';return}
-  const G=pts.map(toGeo);let D=0,T=0,bad=false;
-  for(let i=1;i<G.length;i++){
-    const d=hav(G[i-1],G[i]),h=brg(G[i-1],G[i]),L=leg(h);D+=d;
+  let D=0,T=0,bad=false;
+  for(let i=1;i<pts.length;i++){
+    const n=pts[i].o?32:1;let prev=toGeo(bez(i,0)),sd=0,stt=0,ok=true;
+    for(let j=1;j<=n;j++){const cur=toGeo(bez(i,j/n)),d=hav(prev,cur),L=leg(brg(prev,cur));sd+=d;if(L.sog)stt+=d/L.sog;else ok=false;prev=cur}
+    const h=brg(toGeo(pts[i-1]),toGeo(pts[i]));D+=sd;
     let tm="—",sp="—";
-    if(L.sog){const t=d/L.sog;T+=t;tm=fmtT(t);sp=L.sog.toFixed(1)+" nós"}else bad=true;
-    rows.insertAdjacentHTML("beforeend","<tr><td>"+i+"→"+(i+1)+"</td><td>"+d.toFixed(2)+" mn</td><td>"+Math.round(h)+"°</td><td>"+sp+"</td><td>"+tm+"</td></tr>");
+    if(ok){T+=stt;tm=fmtT(stt);sp=(sd/stt).toFixed(1)+" nós"}else bad=true;
+    rows.insertAdjacentHTML("beforeend","<tr><td>"+i+"→"+(i+1)+(pts[i].o?" ⤴":"")+"</td><td>"+sd.toFixed(2)+" mn</td><td>"+Math.round(h)+"°</td><td>"+sp+"</td><td>"+tm+"</td></tr>");
   }
   foot.innerHTML='<tr><td>Total</td><td>'+D.toFixed(2)+' mn</td><td colspan="3">'+(D*1.852).toFixed(2)+' km · '+(bad?'trecho sem avanço':fmtT(T))+'</td></tr>';
   if(bad){st.className="status warn";st.textContent="Em algum trecho a corrente supera a velocidade da embarcação."}
@@ -241,6 +253,29 @@ function calc(){
 ["mode","spd","wsp","wdr","tide","csp","cdr"].forEach(i=>$(i).addEventListener("input",calc));
 draw();calc();
 
+$("bStr").onclick=()=>{pts.forEach(p=>p.o=null);draw();calc()};
+const fx=$("fx"),cx=fx.getContext("2d");let fxOn=!matchMedia("(prefers-reduced-motion: reduce)").matches,WP=[],TP=[];
+$("bFx").classList.toggle("on",fxOn);$("bFx").onclick=()=>{fxOn=!fxOn;$("bFx").classList.toggle("on",fxOn)};
+const rnd=a=>Math.random()*a;
+function drift(arr,n,ang,sp,col,lw,len,life,w,h){
+  while(arr.length<n)arr.push({x:rnd(w),y:rnd(h),l:rnd(1)});arr.length=n;
+  for(const p of arr){p.l+=life;if(p.l>=1){p.l=0;p.x=rnd(w);p.y=rnd(h)}
+    const sx=Math.sin(ang),sy=-Math.cos(ang);p.x+=sx*sp;p.y+=sy*sp;
+    cx.strokeStyle=col+(Math.sin(Math.PI*p.l)*.32).toFixed(3)+")";cx.lineWidth=lw;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x-sx*len,p.y-sy*len);cx.stroke()}
+}
+function fxFrame(){
+  requestAnimationFrame(fxFrame);
+  if(!mw.offsetParent)return;
+  const d=devicePixelRatio||1,w=mw.clientWidth,h=mw.clientHeight;
+  if(fx.width!=Math.round(w*d)||fx.height!=Math.round(h*d)){fx.width=Math.round(w*d);fx.height=Math.round(h*d);cx.setTransform(d,0,0,d,0,0)}
+  cx.clearRect(0,0,w,h);if(!fxOn)return;
+  const Wv=+$("wsp").value||0,wa=rad((+$("wdr").value||0)+180);
+  const C=(+$("csp").value||0)*(+$("tide").value),ca=rad((+$("cdr").value||0)+(C<0?180:0)),c=Math.abs(C);
+  cx.lineCap="round";
+  drift(WP,Math.min(80,Math.round(Wv*4)),wa,.8+Wv*.15,"rgba(11,111,184,",1.2,8+Wv,.006,w,h);
+  drift(TP,c?Math.min(60,Math.round(10+c*25)):0,ca,.2+c*.5,"rgba(232,89,12,",2.2,5,.004,w,h);
+}
+fxFrame();
 function route(){const ids=["inicio","calculadora","guia","sobre"],h=(location.hash||"#inicio").slice(1),ok=ids.includes(h)?h:"inicio";
 document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id==ok));
 document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("act",a.getAttribute("href")=="#"+ok));
