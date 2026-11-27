@@ -60,7 +60,7 @@ tfoot td{font-weight:700;border-bottom:0}
 .pagehead{max-width:1300px;margin:auto;padding:14px 16px 0}
 .pagehead h1{font-size:22px}.pagehead p{margin:2px 0 0;color:var(--mu);font-size:13px}
 footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
-#mapwrap{height:calc(100vh - 200px);min-height:380px;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#mapwrap{height:calc(100vh - 400px);min-height:380px;cursor:crosshair;user-select:none;-webkit-user-select:none}
 #stage{position:absolute;left:0;top:0;width:6168px;height:4722px;transform-origin:0 0;will-change:transform}
 #map{width:6168px;height:4722px;max-width:none;display:block;pointer-events:none}
 #ov{position:absolute;inset:0 auto auto 0;width:6168px;height:4722px;cursor:inherit}
@@ -69,6 +69,29 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 .zb button{width:36px;height:36px;font-size:20px;padding:0}
 #rd{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.65);color:#fff;font:12px/1 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:6px;pointer-events:none;line-height:1.2;display:block}
 #rd:empty{display:none}
+.col{display:grid;gap:14px;align-content:start;min-width:0}
+#ob{position:absolute;inset:0 auto auto 0;width:6168px;height:4722px;pointer-events:none}
+.simhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.simhead h2{margin:0}
+.tbw{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)}
+.tb{width:64px;height:40px;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--bg)}
+.tb svg{display:block}
+.wv{animation:flow 2.5s linear infinite}
+.lvl{animation:rise 7s ease-in-out infinite alternate}
+@keyframes flow{to{transform:translateX(-32px)}}
+@keyframes rise{from{transform:translateY(18px)}to{transform:translateY(-4px)}}
+#tb[data-s="-1"] .wv{animation-direction:reverse}
+#tb[data-s="-1"] .lvl{animation-direction:alternate-reverse}
+#tb[data-s="0"] .wv{animation:none}
+#tb[data-s="0"] .lvl{animation:none;transform:translateY(8px)}
+.prog{height:8px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;overflow:hidden;margin:10px 0 6px}
+#pbar{height:100%;width:0;background:var(--ok)}
+#wps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+#wps li{font-size:12px;border:1px solid var(--bd);border-radius:999px;padding:3px 10px;color:var(--mu)}
+#wps li.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.sel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mu)}
+.sel select{width:auto}
+@media (prefers-reduced-motion:reduce){.wv,.lvl{animation:none}}
 </style>
 </head>
 <body>
@@ -82,15 +105,31 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 </div></div></section>
 <section id="calculadora" class="tab"><div class="pagehead"><h1>Calculadora de rota</h1><p>Clique no mapa para traçar a rota. Arraste os pontos para ajustar.</p></div>
 <main>
-<section class="card">
-<div id="mapwrap"><div id="stage"><img id="map" alt="Carta náutica dos Portos de Vitória e Tubarão" src="mapa.jpg" draggable="false"><svg id="ov" viewBox="0 0 6168 4722"></svg></div>
+<div class="col"><section class="card">
+<div id="mapwrap"><div id="stage"><img id="map" alt="Carta náutica dos Portos de Vitória e Tubarão" src="mapa.jpg" draggable="false"><svg id="ov" viewBox="0 0 6168 4722"></svg>
+<svg id="ob" viewBox="0 0 6168 4722"><path id="trav" fill="none" stroke="#1b7f4b" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<g id="boat" style="display:none"><g>
+<path d="M0 -22 C8 -13 9 6 7 16 L-7 16 C-9 6 -8 -13 0 -22Z" fill="#f4ead2" stroke="#4a2f17" stroke-width="1.6"/>
+<path d="M0 -17 C5 -10 6 5 5 13 L-5 13 C-6 5 -5 -10 0 -17Z" fill="none" stroke="#4a2f17" stroke-opacity=".45" stroke-width="1"/>
+<g stroke="#4a2f17" stroke-width="1.8"><line x1="-6" y1="-6" x2="6" y2="-6"/><line x1="-7" y1="1" x2="7" y2="1"/><line x1="-6" y1="8" x2="6" y2="8"/></g>
+<g id="oars"><g id="oL"><line x2="-19" stroke="#4a2f17" stroke-width="1.6"/><ellipse cx="-20.5" rx="3.4" ry="1.8" fill="#4a2f17"/></g><g id="oR"><line x2="19" stroke="#4a2f17" stroke-width="1.6"/><ellipse cx="20.5" rx="3.4" ry="1.8" fill="#4a2f17"/></g></g>
+<g id="sail" style="display:none"><path id="sp" d="M0 0 L0 17" stroke="#4a2f17" stroke-width="5.4" stroke-linecap="round"/><path id="sp2" d="M0 0 L0 17" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle r="2" fill="#4a2f17"/></g>
+</g></g></svg></div>
 <canvas id="fx"></canvas>
 <div class="zb"><button id="zi" title="Aproximar">+</button><button id="zo" title="Afastar">−</button><button id="zf" title="Ajustar à tela">⤢</button></div>
 <div id="rd"></div></div>
 <div class="bar"><button id="bUndo">Desfazer ponto</button><button id="bClear">Limpar rota</button><button id="bStr">Retificar curvas</button><button id="bFx" class="on">Animação</button></div>
 <div class="status" id="status"></div>
 </section>
-
+<div class="card" id="sim">
+<div class="simhead"><h2>Simulação da rota</h2>
+<div class="tbw"><div class="tb" id="tb" data-s="1"><svg viewBox="0 0 64 40" width="64" height="40"><g class="lvl"><g class="wv"><path d="M0 12 q8 -6 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 V60 H0Z" fill="#4aa8ec" fill-opacity=".6"/></g></g><line x1="58" y1="2" x2="58" y2="38" stroke="currentColor" stroke-width="1.5"/></svg></div><span id="tbl">Enchente ↑</span></div></div>
+<div class="bar" style="margin-top:0"><button id="sGen" class="on">▶ Gerar rota</button><button id="sPause">⏸ Pausar</button><button id="sStop">■ Parar</button>
+<div class="sel">Velocidade<select id="sRate"><option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option><option value="300">300×</option><option value="600">600×</option></select></div></div>
+<div class="prog"><div id="pbar"></div></div>
+<div class="status" id="sinfo"></div>
+<ol id="wps"></ol>
+</div></div>
 <aside class="card">
 <h2>Embarcação</h2>
 <div class="g2">
@@ -146,6 +185,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 <script>
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
 const mw=$("mapwrap"),stage=$("stage"),ov=$("ov"),rd=$("rd");
+const boat=$("boat"),trav=$("trav");
 // Georreferência: cantos da carta (Mercator, norte para cima)
 const W=6168,H=4722,LAT0=-(20+15.2/60),LAT1=-(20+21.7/60),LON0=-(40+22/60),LON1=-(40+13/60);
 const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI,nrm=a=>((a%360)+360)%360;
@@ -155,7 +195,7 @@ function hav(a,b){const R=3440.065,x=Math.sin(rad(b.lat-a.lat)/2)**2+Math.cos(ra
 function brg(a,b){const dn=rad(b.lon-a.lon),y=Math.sin(dn)*Math.cos(rad(b.lat)),x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(dn);return nrm(deg(Math.atan2(y,x)))}
 function dm(v,p,n){const s=v<0?n:p;v=Math.abs(v);const d=Math.floor(v);return d+"°"+((v-d)*60).toFixed(2).padStart(5,"0")+"′"+s}
 
-let pts=[],v={k:.2,tx:0,ty:0,min:.1,init:false},drag=-1;
+let sim=null,pts=[],v={k:.2,tx:0,ty:0,min:.1,init:false},drag=-1;
 function apply(){stage.style.transform="translate("+v.tx+"px,"+v.ty+"px) scale("+v.k+")";draw()}
 function fit(){const w=mw.clientWidth,h=mw.clientHeight;if(!w)return;v.k=Math.min(w/W,h/H);v.min=v.k*.9;v.tx=(w-W*v.k)/2;v.ty=(h-H*v.k)/2;v.init=true;apply()}
 function zoomAt(cx,cy,f){const nk=Math.min(1.2,Math.max(v.min,v.k*f));f=nk/v.k;v.tx=cx-(cx-v.tx)*f;v.ty=cy-(cy-v.ty)*f;v.k=nk;apply()}
@@ -202,15 +242,15 @@ function bez(i,t){const a=pts[i-1],b=pts[i],o=b.o;if(!o)return{x:a.x+(b.x-a.x)*t
   const qx=(a.x+b.x)/2+o.x,qy=(a.y+b.y)/2+o.y,s=1-t;return{x:s*s*a.x+2*s*t*qx+t*t*b.x,y:s*s*a.y+2*s*t*qy+t*t*b.y}}
 function pathD(){let d="M"+pts[0].x+" "+pts[0].y;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];d+=b.o?" Q"+((a.x+b.x)/2+b.o.x)+" "+((a.y+b.y)/2+b.o.y)+" "+b.x+" "+b.y:" L"+b.x+" "+b.y}return d}
 function draw(){
-  ov.innerHTML="";const u=1/v.k,r=11*u;
+  ov.innerHTML="";const u=1/v.k,r=11*u,dn=sim?sim.done:0;
   if(pts.length>1){const d=pathD(),o={d:d,fill:"none","stroke-linejoin":"round","stroke-linecap":"round"};
     ov.appendChild(el("path",Object.assign({},o,{stroke:"#fff","stroke-width":7*u})));
     ov.appendChild(el("path",Object.assign({},o,{stroke:"#e8590c","stroke-width":3.5*u})));
     for(let i=1;i<pts.length;i++){const m=bez(i,.5);
       ov.appendChild(el("rect",{x:m.x-6*u,y:m.y-6*u,width:12*u,height:12*u,transform:"rotate(45 "+m.x+" "+m.y+")",fill:"#fff",stroke:"#e8590c","stroke-width":2*u,"data-h":i,style:"cursor:grab"}))}}
   pts.forEach((p,i)=>{
-    ov.appendChild(el("circle",{cx:p.x,cy:p.y,r:r,fill:"#0b6fb8",stroke:"#fff","stroke-width":2*u,"data-i":i,style:"cursor:grab"}));
-    const t=el("text",{x:p.x,y:p.y+4*u,"text-anchor":"middle","font-size":12*u,fill:"#fff","font-weight":"700","pointer-events":"none"});t.textContent=i+1;ov.appendChild(t);
+    ov.appendChild(el("circle",{cx:p.x,cy:p.y,r:r,fill:i<dn?"#1b7f4b":"#0b6fb8",stroke:"#fff","stroke-width":2*u,"data-i":i,style:"cursor:grab"}));
+    const t=el("text",{x:p.x,y:p.y+4*u,"text-anchor":"middle","font-size":12*u,fill:"#fff","font-weight":"700","pointer-events":"none"});t.textContent=i<dn?"✓":i+1;ov.appendChild(t);
   });
 }
 
@@ -231,7 +271,7 @@ function leg(h){
 const fmtT=hr=>{const m=Math.round(hr*60);return m<60?m+" min":Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")};
 
 function calc(){
-  const rows=$("rows"),foot=$("foot"),st=$("status");rows.innerHTML="";foot.innerHTML="";
+  const rows=$("rows"),foot=$("foot"),st=$("status");rows.innerHTML="";foot.innerHTML="";simReset();tideUI();
   $("aw").firstElementChild.setAttribute("transform","rotate("+nrm((+$("wdr").value||0)+180)+")");
   const cd=(+$("cdr").value||0)+((+$("tide").value)<0?180:0);
   $("ac").firstElementChild.setAttribute("transform","rotate("+nrm(cd)+")");
@@ -263,6 +303,14 @@ function drift(arr,n,ang,sp,col,lw,len,life,w,h){
     const sx=Math.sin(ang),sy=-Math.cos(ang);p.x+=sx*sp;p.y+=sy*sp;
     cx.strokeStyle=col+(Math.sin(Math.PI*p.l)*.32).toFixed(3)+")";cx.lineWidth=lw;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x-sx*len,p.y-sy*len);cx.stroke()}
 }
+function flow(arr,n,ang,sp,w,h){
+  while(arr.length<n)arr.push({x:rnd(w),y:rnd(h),l:rnd(1)});arr.length=n;
+  const sx=Math.sin(ang),sy=-Math.cos(ang),px=-sy,py=sx;
+  for(const p of arr){p.l+=.005;if(p.l>=1){p.l=0;p.x=rnd(w);p.y=rnd(h)}
+    p.x+=sx*sp;p.y+=sy*sp;const o=Math.sin(p.l*14)*4;
+    cx.strokeStyle="rgba(232,89,12,"+(Math.sin(Math.PI*p.l)*.5).toFixed(3)+")";cx.lineWidth=2.4;cx.beginPath();
+    cx.moveTo(p.x,p.y);cx.quadraticCurveTo(p.x-sx*8+px*o,p.y-sy*8+py*o,p.x-sx*16,p.y-sy*16);cx.stroke()}
+}
 function fxFrame(){
   requestAnimationFrame(fxFrame);
   if(!mw.offsetParent)return;
@@ -273,9 +321,80 @@ function fxFrame(){
   const C=(+$("csp").value||0)*(+$("tide").value),ca=rad((+$("cdr").value||0)+(C<0?180:0)),c=Math.abs(C);
   cx.lineCap="round";
   drift(WP,Math.min(80,Math.round(Wv*4)),wa,.8+Wv*.15,"rgba(11,111,184,",1.2,8+Wv,.006,w,h);
-  drift(TP,c?Math.min(60,Math.round(10+c*25)):0,ca,.2+c*.5,"rgba(232,89,12,",2.2,5,.004,w,h);
+  flow(TP,c?Math.min(90,Math.round(18+c*50)):0,ca,.25+c*.6,w,h);
 }
 fxFrame();
+
+/* ---------- Simulação da rota ---------- */
+function tideUI(){const t=+$("tide").value;$("tb").dataset.s=t;$("tbl").textContent=t>0?"Enchente ↑":t<0?"Vazante ↓":"Estofa"}
+function fmtClock(h){const s=Math.round(h*3600),m=Math.floor(s/60);return m>=60?Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min":m+" min "+String(s%60).padStart(2,"0")+" s"}
+function buildSim(){
+  const S=[{x:pts[0].x,y:pts[0].y,t:0,d:0,v:0}],wp=[0];let t=0,dist=0,blocked=0;
+  outer:for(let i=1;i<pts.length;i++){
+    const n=pts[i].o?32:1;let prev=bez(i,0);
+    for(let j=1;j<=n;j++){const cur=bez(i,j/n),a=toGeo(prev),b=toGeo(cur),d=hav(a,b),L=leg(brg(a,b));
+      if(!L.sog){blocked=i;break outer}
+      t+=d/L.sog;dist+=d;S.push({x:cur.x,y:cur.y,t:t,d:dist,v:L.sog});prev=cur}
+    wp.push(S.length-1);
+  }
+  return{S:S,wp:wp,T:S[S.length-1].t,blocked:blocked}
+}
+function renderWps(){
+  const ol=$("wps");ol.innerHTML="";const dn=sim?sim.done:0;
+  pts.forEach((p,i)=>{const li=document.createElement("li");li.className=i<dn?"done":"";
+    const et=sim&&i<sim.wp.length?" · "+fmtClock(sim.S[sim.wp[i]].t):"";
+    li.textContent=(i<dn?"✓ ":"○ ")+"Ponto "+(i+1)+(i==0?" (partida)":i==pts.length-1?" (chegada)":"")+et;ol.appendChild(li)})
+}
+function simReset(){
+  const had=!!sim;sim=null;boat.style.display="none";trav.setAttribute("d","");$("pbar").style.width="0";
+  $("sPause").textContent="⏸ Pausar";
+  $("sinfo").textContent=pts.length<2?"Marque ao menos 2 pontos no mapa e clique em “Gerar rota”.":"Pronto. Clique em “Gerar rota” para simular o percurso com o vento e a maré definidos.";
+  renderWps();if(had)draw();
+}
+function fitRoute(){
+  const w=mw.clientWidth,h=mw.clientHeight;if(!w)return;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const q of sim.S){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)}
+  const pad=140,k=Math.min(1.2,Math.max(v.min,Math.min(w/(x1-x0+2*pad),h/(y1-y0+2*pad))));
+  v.k=k;v.tx=w/2-(x0+x1)/2*k;v.ty=h/2-(y0+y1)/2*k;apply();
+}
+$("sGen").onclick=()=>{
+  if(pts.length<2){$("sinfo").textContent="Marque ao menos 2 pontos no mapa.";return}
+  simReset();const b=buildSim();
+  const d0=Math.atan2(pts[1].x-pts[0].x,-(pts[1].y-pts[0].y))*180/Math.PI;
+  sim=Object.assign(b,{tt:0,k:0,playing:true,done:1,ang:d0,phase:0,end:false});
+  fitRoute();boat.style.display="";renderWps();draw();
+};
+$("sPause").onclick=()=>{if(!sim)return;sim.playing=!sim.playing;$("sPause").textContent=sim.playing?"⏸ Pausar":"▶ Continuar"};
+$("sStop").onclick=()=>simReset();
+let lastTs=0;
+function simFrame(ts){
+  requestAnimationFrame(simFrame);
+  const dt=Math.min(.1,(ts-lastTs)/1000||0);lastTs=ts;
+  if(!sim||!mw.offsetParent)return;
+  const S=sim.S,run=sim.playing&&sim.tt<sim.T;
+  if(run){sim.tt=Math.min(sim.T,sim.tt+dt*(+$("sRate").value)/3600);sim.phase+=dt*3.5}
+  while(sim.k<S.length-2&&S[sim.k+1].t<=sim.tt)sim.k++;
+  const a=S[sim.k],b=S[Math.min(sim.k+1,S.length-1)],f=b.t>a.t?Math.min(1,(sim.tt-a.t)/(b.t-a.t)):1;
+  const x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f;
+  if(Math.hypot(b.x-a.x,b.y-a.y)>.01){const tg=Math.atan2(b.x-a.x,-(b.y-a.y))*180/Math.PI;sim.ang+=(((tg-sim.ang+540)%360)-180)*.2}
+  const sw=run?30*Math.sin(sim.phase):0,sail=$("mode").value=="vela";
+  boat.setAttribute("transform","translate("+x+" "+y+") rotate("+sim.ang+") scale("+(1/v.k)+")");
+  $("oars").style.display=sail?"none":"";$("sail").style.display=sail?"":"none";
+  if(sail){const rel=nrm((+$("wdr").value||0)-sim.ang),ang=Math.sin(rad(rel))>0?35:-35;$("sail").setAttribute("transform","translate(0 -4) rotate("+ang+")")}
+  else{$("oL").setAttribute("transform","translate(-6.5 1) rotate("+sw+")");$("oR").setAttribute("transform","translate(6.5 1) rotate("+(-sw)+")")}
+  let d="M"+S[0].x+" "+S[0].y;for(let i=1;i<=sim.k;i++)d+=" L"+S[i].x+" "+S[i].y;d+=" L"+x+" "+y;
+  trav.setAttribute("d",d);trav.setAttribute("stroke-width",4/v.k);
+  let dn=1;for(let i=1;i<sim.wp.length;i++)if(S[sim.wp[i]].t<=sim.tt+1e-9)dn=i+1;
+  if(dn!=sim.done){sim.done=dn;draw();renderWps()}
+  $("pbar").style.width=(sim.T>0?sim.tt/sim.T*100:0)+"%";
+  const dist=a.d+(b.d-a.d)*f;
+  if(sim.tt>=sim.T){
+    sim.end=true;
+    $("sinfo").textContent=sim.blocked?"O barco para antes do ponto "+(sim.blocked+1)+": nesse trecho a corrente supera a velocidade da embarcação.":"Rota concluída em "+fmtClock(sim.T)+" · "+dist.toFixed(2)+" mn.";
+  }else $("sinfo").textContent="Tempo "+fmtClock(sim.tt)+" / "+fmtClock(sim.T)+" · "+dist.toFixed(2)+" mn · "+b.v.toFixed(1)+" nós no momento";
+}
+requestAnimationFrame(simFrame);
 function route(){const ids=["inicio","calculadora","guia","sobre"],h=(location.hash||"#inicio").slice(1),ok=ids.includes(h)?h:"inicio";
 document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id==ok));
 document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("act",a.getAttribute("href")=="#"+ok));
