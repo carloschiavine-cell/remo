@@ -92,6 +92,21 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 .sel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mu)}
 .sel select{width:auto}
 @media (prefers-reduced-motion:reduce){.wv,.lvl{animation:none}}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--ac)}
+#strip{display:flex;gap:3px;align-items:flex-end;height:50px;margin:10px 0 4px}
+.sc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:10px;color:var(--mu);cursor:pointer;min-width:0}
+.sc i{display:block;width:100%;border-radius:3px 3px 0 0;min-height:3px}
+.sc.now{color:var(--tx);font-weight:700}.sc.now i{outline:2px solid var(--tx)}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin:2px 0 4px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.livebox{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:13px;line-height:1.55;margin-bottom:8px}
+.livebox .lrow{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.livebox b{font-weight:700}
+.livebox .lsrc{font-size:11px;color:var(--mu);margin-top:4px}
+.livebox .strong{color:var(--ac2)}
+#liveRef{float:right;padding:1px 8px;font-size:13px;line-height:1.4}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx);margin:0;padding-top:20px}
+.chk input{width:auto}
 </style>
 </head>
 <body>
@@ -128,9 +143,15 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 <div class="sel">Velocidade<select id="sRate"><option value="30">30×</option><option value="60" selected>60×</option><option value="120">120×</option><option value="300">300×</option><option value="600">600×</option></select></div></div>
 <div class="prog"><div id="pbar"></div></div>
 <div class="status" id="sinfo"></div>
+<div id="leg" class="lg"><span><i style="background:#e8590c"></i>Enchente</span><span><i style="background:#8e44ad"></i>Vazante</span><span><i style="background:#7b8794"></i>Estofa</span><span>· faixa: horas em relação à preamar (clique para escolher)</span></div>
+<div id="strip"></div>
 <ol id="wps"></ol>
 </div></div>
 <aside class="card">
+<h2>Condições agora <button id="liveRef" title="Atualizar agora">↻</button></h2>
+<div class="livebox"><div class="lrow"><b id="lclock">--:--</b><span id="lwx">Carregando…</span></div>
+<div class="lrow" id="lwind"></div><div class="lrow" id="ltide"></div><div class="lsrc" id="lsrc"></div></div>
+<div class="g2"><div><label class="chk"><input type="checkbox" id="liveOn" checked> Usar tempo real</label></div><div><label>Saída em (min)</label><input id="dep" type="number" min="0" max="720" step="5" value="0"></div></div>
 <h2>Embarcação</h2>
 <div class="g2">
 <div><label>Tipo</label><select id="mode"><option value="remo">Remo</option><option value="vela">Vela</option></select></div>
@@ -142,6 +163,12 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 <div><label>Vindo de (°, 0 = norte)</label><input id="wdr" type="number" min="0" max="360" step="5" value="90"></div>
 </div>
 <h2>Maré</h2>
+<div class="g2"><div style="grid-column:1/3"><label>Fonte da corrente</label><select id="tsrc"><option value="dhn">Carta de correntes DHN (Porto de Vitória)</option><option value="man">Manual (valor único)</option></select></div></div>
+<div id="dhn">
+<div class="g2"><div style="grid-column:1/3"><label>Momento da maré: <b id="thl"></b></label><input id="thr" type="range" min="-6" max="6" step="0.1" value="-3"></div></div>
+<div class="g2"><div><label>Amplitude da maré (cm)</label><input id="tam" type="number" min="28" max="184" step="1" value="100"></div><div style="font-size:11px;color:var(--mu);align-self:end;line-height:1.3">Sizígia média 142 cm<br>Quadratura média 58 cm</div></div>
+</div>
+<div id="man" style="display:none">
 <div class="g2">
 <div><label>Estado</label><select id="tide"><option value="1">Enchente</option><option value="-1">Vazante</option><option value="0">Estofa (parada)</option></select></div>
 <div><label>Corrente (nós)</label><input id="csp" type="number" min="0" step="0.1" value="0.5"></div>
@@ -149,6 +176,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 <div class="g2">
 <div><label>Enchente corre para (°)</label><input id="cdr" type="number" min="0" max="360" step="5" value="0"></div>
 <div></div>
+</div>
 </div>
 <div class="arrows">
 <span>Vento sopra <svg viewBox="-20 -20 40 40" id="aw"><g><line x1="0" y1="14" x2="0" y2="-12" stroke="var(--ac)" stroke-width="3"/><path d="M-6-6L0-14L6-6" fill="none" stroke="var(--ac)" stroke-width="3"/></g></svg></span>
@@ -172,11 +200,17 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 <h2>Entendendo vento e maré</h2>
 <p><b>Vento:</b> informe de onde ele vem (0° = norte, 90° = leste). Vento vindo de frente reduz a velocidade; de trás, ajuda.</p>
 <p><b>Maré:</b> a enchente corre para o interior da baía e a vazante, para o mar. Informe a direção da enchente em graus, e o sentido se inverte sozinho na vazante. Na estofa a corrente é nula.</p>
+<p><b>Carta de correntes (DHN):</b> a fonte padrão usa as 13 cartas da Marinha para o canal de Vitória, de 6 h antes a 6 h depois da preamar. Escolha o momento da maré (veja a hora da preamar na Tábua de Marés) e a amplitude do dia. As setas animadas mostram a direção da corrente; o número é a velocidade em nós. Setas com “~” não têm número na carta, e a velocidade é estimada pelas vizinhas. Durante a simulação, a maré avança com o relógio do barco.</p>
+<p><b>Tempo real:</b> ao abrir, a página busca o vento e a previsão do tempo (Open-Meteo, modelos numéricos que assimilam dados de satélite) e a Tábua de Marés do Porto de Vitória. Com “Usar tempo real” ligado, o vento, o momento da maré e a amplitude são preenchidos sozinhos, e “Saída em (min)” desloca o horário de partida. Mexeu em algum campo? O tempo real desliga e o valor fica como você pôs.</p>
 <p><b>Dica:</b> consulte a tábua de marés e a previsão de vento do dia antes de sair.</p>
 </div></section>
 <section id="sobre" class="tab"><div class="wrap">
 <h2>Sobre o projeto</h2>
 <p>Ferramenta de planejamento de rotas para remo e vela na região da Baía de Vitória (ES). A base é a carta náutica “Portos de Vitória e Tubarão” (Marinha do Brasil, escala 1:15 000), georreferenciada pelas coordenadas dos cantos.</p>
+<h2>Fonte da maré</h2>
+<p>“Cartas de Correntes de Maré – Pôrto de Vitória” (DG-10-II-1), Diretoria de Hidrografia e Navegação, 1ª edição, 1962. Valores de sizígia média para navios de 5 m de calado, corrigidos pelas Tabelas I (a oeste da Ilha das Cobras) e II (a leste) conforme a amplitude da maré. Não incluem vento forte nem enchentes ou vazantes extremas.</p>
+<h2>Dados em tempo real</h2>
+<p>Vento e tempo: Open-Meteo.com (licença CC BY 4.0), modelos numéricos de previsão, não observação local. Maré: Tábua de Marés da Marinha do Brasil (DHN) obtida por API aberta de terceiros; se ela estiver indisponível, a página calcula uma previsão aproximada pelo estabelecimento do porto (3 h 10 min) e pelas amplitudes da carta. Confira sempre a Tábua oficial e a previsão da Marinha antes de sair.</p>
 <h2>Aviso</h2>
 <p>Os valores são estimativas, com vento e maré constantes na rota inteira. Não substituem carta náutica, previsão oficial nem bom senso. Avalie sempre as condições antes de sair.</p>
 </div></section>
@@ -186,6 +220,8 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:18px 16px 26px}
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
 const mw=$("mapwrap"),stage=$("stage"),ov=$("ov"),rd=$("rd");
 const boat=$("boat"),trav=$("trav");
+const FD={"-6":[[-40.27339,-20.31366,73,0.3,1],[-40.28134,-20.31711,72,0.3,1],[-40.2745,-20.31801,63,0.3,1],[-40.31554,-20.31916,105,0.3,1],[-40.32025,-20.31962,58,0.3,1],[-40.28867,-20.31948,64,0.3,1],[-40.2808,-20.3207,77,0.3,0],[-40.31642,-20.32092,93,0.3,0],[-40.28676,-20.32152,87,0.3,1],[-40.29965,-20.32176,88,0.3,0],[-40.29238,-20.32176,88,0.3,1],[-40.32598,-20.32187,85,0.3,0],[-40.30864,-20.32215,95,0.3,1],[-40.31947,-20.32223,112,0.3,1],[-40.31072,-20.32345,134,0.3,1],[-40.33854,-20.32342,83,0.1,0],[-40.33273,-20.32344,80,0.3,0],[-40.30475,-20.32385,53,0.3,1],[-40.3445,-20.32358,84,0.2,1],[-40.34266,-20.32477,78,0.1,1],[-40.34853,-20.32544,75,0.2,1]],"-5":[[-40.27775,-20.31382,234,0.0,1],[-40.28484,-20.31701,237,0.0,1],[-40.28026,-20.31843,244,0.0,1],[-40.29299,-20.31901,251,0.0,1],[-40.32665,-20.31982,232,0.2,1],[-40.28743,-20.32119,260,0.0,0],[-40.32279,-20.32122,272,0.2,0],[-40.29773,-20.32207,262,0.0,1],[-40.33195,-20.32217,257,0.3,0],[-40.31438,-20.32237,95,0.1,1],[-40.30569,-20.32235,263,0.0,0],[-40.35075,-20.32352,269,0.3,1],[-40.34449,-20.32344,265,0.4,0],[-40.33945,-20.32382,260,0.2,0],[-40.34979,-20.32491,260,0.3,1],[-40.35457,-20.32551,259,0.3,1]],"-4":[[-40.27278,-20.31313,234,0.9,1],[-40.28106,-20.31688,242,0.6,1],[-40.27417,-20.31825,241,0.7,1],[-40.28821,-20.31939,247,0.8,1],[-40.32133,-20.32014,228,9.0,0],[-40.28121,-20.32087,259,0.5,0],[-40.31715,-20.3213,270,0.7,0],[-40.32559,-20.3219,84,0.0,0],[-40.28677,-20.32183,261,0.7,1],[-40.30873,-20.32243,90,1.9,1],[-40.29186,-20.32206,267,0.9,1],[-40.29966,-20.32248,263,0.7,0],[-40.33262,-20.3237,263,0.5,0],[-40.33866,-20.32375,259,0.9,0],[-40.34494,-20.32387,267,1.1,1],[-40.34537,-20.32568,256,1.2,1],[-40.34879,-20.32571,254,1.3,1]],"-3":[[-40.27727,-20.3128,280,0.7,1],[-40.28477,-20.31537,244,0.7,1],[-40.27987,-20.31805,243,0.7,1],[-40.29227,-20.31863,236,0.7,1],[-40.32661,-20.31995,234,1.2,1],[-40.28708,-20.32096,258,0.6,0],[-40.3231,-20.32116,270,1.1,0],[-40.29234,-20.32163,267,0.7,1],[-40.33235,-20.32206,258,1.4,0],[-40.29856,-20.32196,268,0.9,1],[-40.31617,-20.32231,277,1.1,1],[-40.3059,-20.32235,90,1.0,0],[-40.35011,-20.32348,263,1.2,1],[-40.34428,-20.32351,263,1.3,0],[-40.31627,-20.32405,325,1.1,1],[-40.33923,-20.32371,263,0.9,0],[-40.34983,-20.32503,263,1.2,1],[-40.35449,-20.32552,259,1.2,1]],"-2":[[-40.27071,-20.31155,233,0.9,1],[-40.27966,-20.31523,235,0.8,1],[-40.27325,-20.31702,238,0.8,1],[-40.32049,-20.31939,231,1.3,1],[-40.2813,-20.32026,252,0.7,0],[-40.31636,-20.32063,98,1.3,0],[-40.29165,-20.32127,264,1.1,1],[-40.29934,-20.32156,263,1.2,0],[-40.30874,-20.32183,104,1.2,1],[-40.32631,-20.32179,256,1.5,0],[-40.33762,-20.3229,261,1.1,1],[-40.34387,-20.32325,260,1.2,1],[-40.33268,-20.32323,266,1.0,0],[-40.34465,-20.3249,261,1.2,1],[-40.34876,-20.32521,258,1.2,1]],"-1":[[-40.27863,-20.31272,226,0.7,1],[-40.28551,-20.31571,234,0.6,1],[-40.27932,-20.31768,239,0.6,1],[-40.29254,-20.31839,232,0.7,1],[-40.32645,-20.31946,230,0.9,1],[-40.2861,-20.32007,253,0.6,0],[-40.32317,-20.32076,267,0.9,0],[-40.29161,-20.32131,259,0.7,1],[-40.2981,-20.3217,267,0.9,1],[-40.33166,-20.32186,262,1.1,0],[-40.31431,-20.3221,97,0.9,1],[-40.30534,-20.32207,260,1.0,0],[-40.34366,-20.32343,264,1.0,0],[-40.33862,-20.32351,263,0.8,0],[-40.351,-20.32363,269,1.0,1],[-40.34936,-20.32483,261,1.0,1],[-40.35456,-20.32535,262,1.0,1]],"0":[[-40.27265,-20.31254,230,0.3,1],[-40.28001,-20.31569,238,0.3,1],[-40.28576,-20.31791,242,0.3,1],[-40.27503,-20.31809,241,0.3,1],[-40.32123,-20.3197,234,0.4,1],[-40.28146,-20.32057,260,0.3,0],[-40.31698,-20.32103,277,0.4,0],[-40.29151,-20.32164,267,0.3,1],[-40.30898,-20.32201,97,0.3,1],[-40.29879,-20.32191,268,0.2,0],[-40.32664,-20.32216,256,0.5,0],[-40.33828,-20.32341,266,0.5,0],[-40.34511,-20.32364,262,0.5,1],[-40.34256,-20.32474,249,0.5,1],[-40.34897,-20.32559,266,0.5,1]],"1":[[-40.27914,-20.31354,95,0.3,1],[-40.28498,-20.31625,66,0.2,1],[-40.28051,-20.31862,66,0.2,1],[-40.29307,-20.31928,70,0.3,1],[-40.32685,-20.31976,54,0.3,1],[-40.32112,-20.31959,107,0.3,1],[-40.28634,-20.32078,79,0.2,0],[-40.32166,-20.32127,98,0.3,0],[-40.29198,-20.32167,84,0.3,1],[-40.33142,-20.32183,82,0.3,0],[-40.29817,-20.32212,86,0.5,1],[-40.31536,-20.32231,94,0.4,1],[-40.30622,-20.32238,84,0.6,0],[-40.32515,-20.32255,107,0.3,1],[-40.31633,-20.32348,116,0.4,1],[-40.34392,-20.32356,84,0.2,0],[-40.31104,-20.32416,31,0.5,1],[-40.3498,-20.32376,80,0.2,1],[-40.349,-20.32489,75,0.2,1],[-40.35429,-20.32551,83,0.2,1]],"2":[[-40.27281,-20.31395,58,1.0,1],[-40.27958,-20.31609,65,1.0,1],[-40.2863,-20.31874,64,1.0,1],[-40.27564,-20.31903,66,0.9,1],[-40.32047,-20.31971,61,1.0,1],[-40.28062,-20.32088,80,0.9,0],[-40.31624,-20.3211,99,1.1,0],[-40.28621,-20.32161,83,1.0,1],[-40.32576,-20.32182,86,0.9,0],[-40.31965,-20.32207,113,1.1,1],[-40.30919,-20.32214,98,1.4,1],[-40.29303,-20.32208,87,1.6,1],[-40.31516,-20.32255,61,1.1,1],[-40.30102,-20.32232,83,2.0,0],[-40.33817,-20.32331,86,1.1,0],[-40.33243,-20.32344,249,0.9,0],[-40.34449,-20.32346,76,1.1,1],[-40.34385,-20.32481,75,1.1,1],[-40.34889,-20.32539,84,1.1,1]],"3":[[-40.27855,-20.314,59,1.6,1],[-40.2863,-20.31639,64,1.5,1],[-40.28033,-20.31823,66,1.5,1],[-40.29322,-20.31888,65,1.7,1],[-40.32143,-20.31943,108,1.9,1],[-40.32663,-20.31976,62,1.7,1],[-40.2864,-20.3206,75,1.4,0],[-40.32254,-20.32106,91,1.8,1],[-40.29231,-20.32154,81,1.6,1],[-40.33176,-20.32184,84,1.6,0],[-40.29806,-20.32186,84,2.4,1],[-40.31574,-20.32223,97,2.4,1],[-40.30575,-20.32243,264,2.9,0],[-40.34398,-20.32349,83,1.5,0],[-40.35138,-20.32359,88,1.5,1],[-40.31119,-20.32416,46,2.7,1],[-40.34847,-20.32488,77,1.5,1],[-40.35416,-20.32542,80,1.6,1]],"4":[[-40.27316,-20.31423,60,1.7,1],[-40.2797,-20.31654,69,1.6,1],[-40.27545,-20.31871,64,1.6,1],[-40.28699,-20.31883,73,1.7,1],[-40.32052,-20.31951,65,1.5,1],[-40.31565,-20.31973,107,1.5,1],[-40.28109,-20.32083,76,1.6,0],[-40.31692,-20.3212,87,1.5,0],[-40.28656,-20.32181,81,1.7,1],[-40.32597,-20.32191,86,1.5,0],[-40.29272,-20.32205,86,2.2,1],[-40.31041,-20.32241,100,1.7,1],[-40.31489,-20.32265,60,1.5,1],[-40.29942,-20.32254,88,2.5,0],[-40.32008,-20.32252,106,1.5,1],[-40.30451,-20.3228,88,2.2,1],[-40.33774,-20.3237,86,1.4,0],[-40.34373,-20.32379,85,1.4,1],[-40.3327,-20.32401,238,1.1,0],[-40.3441,-20.32542,80,1.4,1],[-40.34872,-20.32576,82,1.4,1]],"5":[[-40.27762,-20.31368,61,1.0,1],[-40.28409,-20.31589,59,1.0,1],[-40.29175,-20.3186,72,1.0,1],[-40.2825,-20.31959,65,1.0,1],[-40.32157,-20.3194,98,0.9,1],[-40.32733,-20.32002,59,1.1,1],[-40.28679,-20.32092,83,1.0,0],[-40.3223,-20.32118,89,0.9,0],[-40.29225,-20.32174,85,1.0,1],[-40.33133,-20.32194,86,1.2,0],[-40.29931,-20.32204,86,1.3,1],[-40.31528,-20.32229,101,1.1,1],[-40.30659,-20.32218,88,1.4,0],[-40.32598,-20.32234,109,1.0,1],[-40.33811,-20.32366,82,0.8,0],[-40.34995,-20.32365,90,0.9,1],[-40.34444,-20.32398,82,0.9,0],[-40.34987,-20.32509,77,0.9,1],[-40.35446,-20.32569,77,0.9,1]],"6":[[-40.27222,-20.3134,54,0.5,1],[-40.27864,-20.31555,67,0.5,1],[-40.28545,-20.31785,64,0.5,1],[-40.32005,-20.31857,90,0.2,1],[-40.27642,-20.31895,66,0.5,1],[-40.31571,-20.31943,120,0.1,1],[-40.28164,-20.32068,85,0.5,0],[-40.31748,-20.32108,255,0.1,0],[-40.28851,-20.32115,83,0.5,1],[-40.32657,-20.32188,83,0.7,0],[-40.31284,-20.32182,93,0.2,1],[-40.30146,-20.32192,88,0.6,0],[-40.29464,-20.32191,87,0.6,1],[-40.30719,-20.32228,271,0.5,1],[-40.31997,-20.32233,109,0.2,1],[-40.34444,-20.32343,81,0.6,1],[-40.31088,-20.32362,119,0.3,1],[-40.33861,-20.32368,76,0.6,0],[-40.34271,-20.32468,82,0.6,1],[-40.34885,-20.32546,70,0.6,1]]};
+const TB={"I": [[[0.0, 0.0], [-0.2, -0.3], [-0.5, -0.6], [-0.8, -0.8], [-0.9, -0.9], [-0.6, -0.8], [-0.3, -0.4], [-0.1, -0.1], [-0.7, -0.4], [-0.6, -0.7], [-0.5, -0.6], [-0.5, -0.3], [-0.2, -0.1]], [[0.0, 0.0], [-0.2, -0.3], [-0.5, -0.6], [-0.8, -0.8], [-0.9, -0.9], [-0.6, -0.7], [-0.3, -0.4], [-0.1, -0.1], [-0.7, -0.4], [-0.6, -0.7], [-0.5, -0.5], [-0.4, -0.3], [-0.2, -0.1]], [[0.0, 0.0], [-0.2, -0.3], [-0.5, -0.5], [-0.7, -0.8], [-0.9, -0.9], [-0.6, -0.7], [-0.3, -0.4], [0.0, -0.1], [-0.5, -0.4], [-0.6, -0.7], [-0.5, -0.5], [-0.4, -0.3], [-0.2, -0.1]], [[0.0, 0.0], [-0.2, -0.2], [-0.5, -0.5], [-0.7, -0.8], [-0.8, -0.8], [-0.6, -0.7], [-0.3, -0.4], [0.0, -0.1], [-0.5, -0.4], [-0.5, -0.6], [-0.4, -0.5], [-0.4, -0.3], [-0.2, -0.1]], [[0.0, 0.0], [-0.2, -0.2], [-0.4, -0.4], [-0.7, -0.7], [-0.8, -0.7], [-0.5, -0.6], [-0.3, -0.4], [0.0, -0.1], [-0.5, -0.4], [-0.5, -0.6], [-0.4, -0.5], [-0.3, -0.3], [-0.2, -0.1]], [[0.0, 0.0], [-0.2, -0.2], [-0.4, -0.4], [-0.6, -0.6], [-0.7, -0.7], [-0.5, -0.6], [-0.3, -0.3], [0.0, -0.1], [-0.4, -0.3], [-0.5, -0.5], [-0.4, -0.4], [-0.3, -0.2], [-0.1, -0.1]], [[0.0, 0.0], [-0.2, -0.1], [-0.4, -0.3], [-0.6, -0.5], [-0.6, -0.6], [-0.4, -0.5], [-0.2, -0.3], [0.0, -0.1], [-0.3, -0.2], [-0.4, -0.5], [-0.4, -0.4], [-0.3, -0.2], [-0.1, 0.0]], [[0.0, 0.0], [-0.2, -0.1], [-0.3, -0.3], [-0.5, -0.5], [-0.6, -0.6], [-0.4, -0.5], [-0.2, -0.3], [0.0, 0.0], [-0.3, -0.2], [-0.4, -0.5], [-0.3, -0.3], [-0.3, -0.2], [-0.1, 0.0]], [[0.0, 0.0], [-0.1, -0.1], [-0.3, -0.3], [-0.5, -0.4], [-0.5, -0.5], [-0.4, -0.4], [-0.2, -0.2], [0.0, 0.0], [-0.2, -0.2], [-0.4, -0.4], [-0.3, -0.3], [-0.2, -0.2], [-0.1, 0.0]], [[0.0, 0.0], [-0.1, -0.1], [-0.3, -0.3], [-0.4, -0.4], [-0.5, -0.5], [-0.3, -0.4], [-0.2, -0.2], [0.0, 0.0], [-0.2, -0.2], [-0.3, -0.4], [-0.3, -0.3], [-0.2, -0.1], [-0.1, 0.0]], [[0.0, 0.0], [-0.1, -0.1], [-0.2, -0.3], [-0.4, -0.4], [-0.5, -0.4], [-0.3, -0.3], [-0.2, -0.2], [0.0, 0.0], [-0.2, -0.1], [-0.3, -0.3], [-0.2, -0.2], [-0.2, -0.1], [-0.1, 0.0]], [[0.0, 0.0], [-0.1, -0.1], [-0.2, -0.2], [-0.3, -0.3], [-0.4, -0.4], [-0.3, -0.3], [-0.1, -0.2], [0.0, 0.0], [-0.2, -0.1], [-0.3, -0.3], [-0.2, -0.2], [-0.2, -0.1], [-0.1, 0.0]], [[0.0, 0.0], [-0.1, -0.1], [-0.2, -0.2], [-0.3, -0.3], [-0.3, -0.3], [-0.2, -0.2], [-0.1, -0.1], [0.0, 0.0], [-0.1, -0.1], [-0.2, -0.3], [-0.2, -0.2], [-0.2, -0.1], [-0.1, 0.0]], [[0.0, 0.0], [-0.1, -0.1], [-0.2, -0.2], [-0.2, -0.2], [-0.3, -0.3], [-0.2, -0.2], [-0.1, -0.1], [0.0, 0.0], [-0.1, -0.1], [-0.2, -0.2], [-0.2, -0.2], [-0.1, -0.1], [0.0, 0.0]], [[0.0, 0.0], [-0.1, -0.1], [-0.1, -0.1], [-0.2, -0.2], [-0.2, -0.2], [-0.2, -0.2], [-0.1, -0.1], [0.0, 0.0], [-0.1, -0.1], [-0.2, -0.2], [-0.1, -0.1], [-0.1, -0.1], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [-0.1, -0.1], [-0.2, -0.2], [-0.2, -0.2], [-0.1, -0.1], [-0.1, -0.1], [0.0, 0.0], [-0.1, -0.1], [-0.1, -0.1], [-0.1, -0.1], [-0.1, -0.1], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [-0.1, -0.1], [-0.1, -0.1], [-0.1, -0.1], [-0.1, -0.1], [0.0, 0.0], [0.0, 0.0], [-0.1, 0.0], [-0.1, -0.1], [-0.1, -0.1], [-0.1, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [-0.1, -0.1], [-0.1, -0.1], [-0.1, -0.1], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [-0.1, -0.1], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.1, 0.1], [0.1, 0.1], [0.1, 0.1], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.1, 0.1], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.05, 0.1], [0.15, 0.1], [0.15, 0.1], [0.1, 0.1], [0.05, 0.0], [0.0, 0.0], [0.05, 0.0], [0.1, 0.1], [0.05, 0.1], [0.05, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.1, 0.1], [0.2, 0.2], [0.2, 0.2], [0.1, 0.1], [0.1, 0.1], [0.0, 0.0], [0.1, 0.1], [0.1, 0.1], [0.1, 0.1], [0.1, 0.1], [0.0, 0.0]], [[0.0, 0.0], [0.1, 0.1], [0.1, 0.1], [0.2, 0.2], [0.2, 0.2], [0.2, 0.2], [0.1, 0.1], [0.0, 0.0], [0.1, 0.1], [0.2, 0.2], [0.1, 0.1], [0.1, 0.1], [0.0, 0.0]], [[0.0, 0.0], [0.1, 0.1], [0.2, 0.2], [0.2, 0.2], [0.3, 0.3], [0.2, 0.2], [0.1, 0.1], [0.0, 0.0], [0.1, 0.1], [0.2, 0.2], [0.2, 0.2], [0.1, 0.1], [0.0, 0.0]], [[0.0, 0.0], [0.1, 0.1], [0.2, 0.2], [0.3, 0.3], [0.3, 0.3], [0.2, 0.2], [0.1, 0.1], [0.0, 0.0], [0.1, 0.1], [0.2, 0.3], [0.2, 0.2], [0.2, 0.1], [0.1, 0.0]]], "II": [[[0.0, 0.4], [0.3, 0.0], [-0.2, -0.3], [-0.3, -0.4], [-0.4, -0.3], [-0.3, -0.2], [-0.1, 0.3], [-0.2, -0.4], [-0.8, -0.9], [-1.2, -1.2], [-1.3, -1.0], [-0.9, -0.5], [-0.4, -0.1]], [[0.0, 0.4], [0.3, 0.0], [-0.2, -0.3], [-0.3, -0.4], [-0.4, -0.3], [-0.3, -0.2], [-0.1, 0.3], [-0.2, -0.4], [-0.8, -0.9], [-1.2, -1.2], [-1.3, -1.0], [-0.8, -0.5], [-0.4, -0.1]], [[0.0, 0.4], [0.3, 0.0], [-0.2, -0.3], [-0.2, -0.3], [-0.3, -0.3], [-0.3, -0.2], [-0.1, 0.3], [-0.2, -0.4], [-0.8, -0.9], [-1.2, -1.2], [-1.3, -1.0], [-0.8, -0.5], [-0.3, -0.1]], [[0.0, 0.4], [0.3, 0.0], [-0.2, -0.2], [-0.2, -0.3], [-0.3, -0.2], [-0.3, -0.2], [-0.1, 0.2], [-0.2, -0.4], [-0.7, -0.9], [-1.2, -1.1], [-1.2, -1.0], [-0.7, -0.5], [-0.3, -0.1]], [[0.0, 0.4], [0.3, 0.0], [-0.2, -0.2], [-0.2, -0.3], [-0.3, -0.2], [-0.3, -0.1], [-0.1, 0.2], [-0.2, -0.4], [-0.7, -0.9], [-1.1, -1.1], [-1.2, -0.9], [-0.7, -0.4], [-0.3, -0.1]], [[-0.1, 0.4], [0.3, 0.0], [-0.2, -0.2], [-0.2, -0.3], [-0.3, -0.2], [-0.3, -0.1], [-0.1, 0.2], [-0.2, -0.4], [-0.7, -0.8], [-1.1, -1.1], [-1.2, -0.9], [-0.6, -0.4], [-0.3, 0.0]], [[-0.1, 0.4], [0.3, 0.0], [-0.2, -0.2], [-0.2, -0.3], [-0.3, -0.2], [-0.3, -0.1], [-0.1, 0.2], [-0.2, -0.4], [-0.7, -0.8], [-1.1, -1.1], [-1.1, -0.9], [-0.6, -0.3], [-0.2, 0.0]], [[-0.1, 0.4], [0.3, 0.0], [-0.1, -0.2], [-0.2, -0.3], [-0.3, -0.1], [-0.3, -0.1], [-0.1, 0.2], [-0.1, -0.3], [-0.7, -0.8], [-1.1, -1.0], [-1.1, -0.8], [-0.5, -0.3], [-0.2, 0.0]], [[-0.1, 0.3], [0.3, 0.0], [-0.1, -0.2], [-0.2, -0.3], [-0.2, -0.1], [-0.3, -0.1], [-0.1, 0.2], [-0.1, -0.3], [-0.6, -0.8], [-1.0, -1.0], [-1.0, -0.8], [-0.4, -0.2], [-0.2, 0.0]], [[-0.2, 0.3], [0.2, 0.0], [-0.1, -0.2], [-0.2, -0.3], [-0.2, -0.1], [-0.2, -0.1], [-0.1, 0.2], [-0.1, -0.3], [-0.6, -0.7], [-1.0, -1.0], [-0.9, -0.7], [-0.3, -0.2], [-0.2, 0.0]], [[-0.2, 0.3], [0.2, 0.0], [-0.1, -0.2], [-0.2, -0.3], [-0.2, -0.1], [-0.2, -0.1], [-0.1, 0.2], [0.0, -0.3], [-0.5, -0.7], [-0.9, -0.9], [-0.9, -0.6], [-0.3, -0.1], [-0.2, 0.0]], [[-0.2, 0.3], [0.2, 0.0], [-0.1, -0.2], [-0.1, -0.2], [-0.2, -0.1], [-0.2, -0.1], [-0.1, 0.2], [0.0, -0.3], [-0.5, -0.6], [-0.8, -0.8], [-0.8, -0.5], [-0.2, -0.1], [-0.2, 0.0]], [[-0.2, 0.3], [0.2, 0.0], [-0.1, -0.2], [-0.1, -0.2], [-0.2, -0.1], [-0.1, -0.1], [-0.1, 0.2], [0.0, -0.2], [-0.5, -0.6], [-0.8, -0.7], [-0.7, -0.4], [-0.2, -0.1], [-0.1, 0.0]], [[-0.3, 0.3], [0.2, 0.0], [-0.1, -0.2], [-0.1, -0.2], [-0.1, -0.1], [-0.1, -0.0], [-0.1, 0.2], [0.0, -0.2], [-0.4, -0.6], [-0.7, -0.6], [-0.6, -0.3], [-0.2, -0.1], [-0.1, 0.0]], [[-0.3, 0.2], [0.2, 0.0], [-0.1, -0.2], [-0.1, -0.1], [-0.1, 0.0], [-0.1, 0.0], [-0.1, 0.2], [0.0, -0.2], [-0.4, -0.5], [-0.6, -0.6], [-0.1, -0.2], [-0.1, -0.1], [-0.1, 0.0]], [[-0.2, 0.2], [0.1, 0.0], [-0.1, -0.2], [-0.1, -0.1], [-0.1, 0.0], [-0.1, 0.0], [-0.1, 0.1], [0.0, -0.2], [-0.4, -0.5], [-0.6, -0.4], [-0.4, -0.1], [-0.1, 0.0], [-0.1, 0.0]], [[-0.2, 0.2], [0.1, 0.0], [-0.1, -0.1], [0.0, -0.1], [-0.1, 0.0], [-0.1, 0.0], [0.0, 0.1], [0.0, -0.2], [-0.3, -0.4], [-0.5, -0.3], [-0.3, -0.1], [-0.1, 0.0], [-0.1, 0.0]], [[-0.1, 0.1], [0.1, 0.0], [0.0, -0.1], [0.0, 0.0], [-0.1, 0.0], [-0.1, 0.0], [0.0, 0.1], [0.0, -0.2], [-0.3, -0.3], [-0.4, -0.2], [-0.2, 0.0], [-0.1, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [-0.1, 0.0], [0.0, -0.1], [0.0, -0.1], [-0.2, -0.2], [-0.2, -0.1], [-0.1, 0.0], [0.0, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]], [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.1, 0.1], [0.2, 0.1], [0.1, 0.1], [0.1, 0.0], [0.0, 0.0], [0.0, 0.0]], [[0.1, 0.1], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.1, 0.0], [0.1, 0.0], [0.2, 0.2], [0.3, 0.3], [0.3, 0.2], [0.2, 0.0], [0.1, 0.0], [0.0, 0.0]], [[0.1, 0.1], [0.1, 0.0], [0.0, 0.1], [0.0, 0.1], [0.1, 0.1], [0.1, 0.0], [0.1, 0.0], [0.4, 0.3], [0.5, 0.4], [0.4, 0.3], [0.2, 0.1], [0.1, 0.0], [0.1, 0.0]], [[0.1, 0.2], [0.1, 0.0], [0.0, 0.1], [0.1, 0.1], [0.2, 0.1], [0.2, 0.0], [0.1, 0.0], [0.6, 0.4], [0.7, 0.6], [0.5, 0.3], [0.3, 0.1], [0.2, 0.1], [0.1, 0.0]], [[0.1, 0.2], [0.1, 0.0], [0.0, 0.1], [0.1, 0.1], [0.3, 0.1], [0.2, 0.0], [0.2, -0.1], [0.8, 0.5], [0.8, 0.7], [0.6, 0.4], [0.4, 0.1], [0.2, 0.1], [0.2, 0.1]], [[0.1, 0.2], [0.2, 0.0], [0.0, 0.2], [0.1, 0.1], [0.4, 0.2], [0.2, 0.1], [0.2, -0.1], [1.0, 0.6], [1.0, 0.8], [0.7, 0.4], [0.5, 0.2], [0.3, 0.1], [0.2, 0.1]], [[0.2, 0.3], [0.2, 0.0], [0.0, 0.2], [0.1, 0.1], [0.2, 0.2], [0.2, 0.1], [0.2, -0.1], [1.2, 0.8], [1.2, 0.9], [0.8, 0.5], [0.5, 0.2], [0.4, 0.1], [0.3, 0.1]]]};
 // Georreferência: cantos da carta (Mercator, norte para cima)
 const W=6168,H=4722,LAT0=-(20+15.2/60),LAT1=-(20+21.7/60),LON0=-(40+22/60),LON1=-(40+13/60);
 const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI,nrm=a=>((a%360)+360)%360;
@@ -197,8 +233,8 @@ function dm(v,p,n){const s=v<0?n:p;v=Math.abs(v);const d=Math.floor(v);return d+
 
 let sim=null,pts=[],v={k:.2,tx:0,ty:0,min:.1,init:false},drag=-1;
 function apply(){stage.style.transform="translate("+v.tx+"px,"+v.ty+"px) scale("+v.k+")";draw()}
-function fit(){const w=mw.clientWidth,h=mw.clientHeight;if(!w)return;v.k=Math.min(w/W,h/H);v.min=v.k*.9;v.tx=(w-W*v.k)/2;v.ty=(h-H*v.k)/2;v.init=true;apply()}
-function zoomAt(cx,cy,f){const nk=Math.min(1.2,Math.max(v.min,v.k*f));f=nk/v.k;v.tx=cx-(cx-v.tx)*f;v.ty=cy-(cy-v.ty)*f;v.k=nk;apply()}
+function fit(){const w=mw.clientWidth,h=mw.clientHeight;if(!w)return;v.k=Math.min(w/W,h/H);v.min=v.k*.9;v.tx=(w-W*v.k)/2;v.ty=(h-H*v.k)/2;v.init=true;v.user=false;apply()}
+function zoomAt(cx,cy,f){const nk=Math.min(1.2,Math.max(v.min,v.k*f));f=nk/v.k;v.tx=cx-(cx-v.tx)*f;v.ty=cy-(cy-v.ty)*f;v.k=nk;v.user=true;apply()}
 function pos(e){const r=mw.getBoundingClientRect();return{x:(e.clientX-r.left-v.tx)/v.k,y:(e.clientY-r.top-v.ty)/v.k}}
 function readout(e){const p=pos(e);if(p.x<0||p.y<0||p.x>W||p.y>H)return;const g=toGeo(p);rd.textContent=dm(g.lat,"N","S")+"  "+dm(g.lon,"E","W")}
 
@@ -219,7 +255,7 @@ mw.addEventListener("pointermove",e=>{
   if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)moved=true;
   if(mode=="drag"&&moved){const p=pos(e);pts[drag].x=p.x;pts[drag].y=p.y;draw();calc()}
   else if(mode=="hdrag"&&moved){const p=pos(e),a=pts[drag-1],b=pts[drag];b.o={x:2*(p.x-(a.x+b.x)/2),y:2*(p.y-(a.y+b.y)/2)};draw();calc()}
-  else if(mode=="pan"&&moved){v.tx+=dx;v.ty+=dy;apply()}
+  else if(mode=="pan"&&moved){v.tx+=dx;v.ty+=dy;v.user=true;apply()}
   readout(e);
 });
 function up(e){
@@ -235,7 +271,7 @@ $("zo").onclick=()=>zoomAt(mw.clientWidth/2,mw.clientHeight/2,1/1.5);
 $("zf").onclick=fit;
 $("bUndo").onclick=()=>{pts.pop();draw();calc()};
 $("bClear").onclick=()=>{pts=[];draw();calc()};
-addEventListener("resize",()=>{if(v.init)fit()});
+addEventListener("resize",()=>{if(v.init&&!v.user)fit()});
 
 function el(n,a){const x=document.createElementNS(NS,n);for(const k in a)x.setAttribute(k,a[k]);return x}
 function bez(i,t){const a=pts[i-1],b=pts[i],o=b.o;if(!o)return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
@@ -256,14 +292,59 @@ function draw(){
 
 const polar=[[0,0],[40,.45],[60,.7],[90,.85],[120,1],[150,.95],[180,.8]];
 function pf(a){for(let i=1;i<polar.length;i++)if(a<=polar[i][0]){const[a0,f0]=polar[i-1],[a1,f1]=polar[i];return f0+(f1-f0)*(a-a0)/(a1-a0)}return .8}
-function leg(h){
+const COBRAS=-(40+18.48/60),CYC=12.42,CL=Math.cos(rad(20.3)),COL={1:"#e8590c","-1":"#8e44ad",0:"#7b8794"};
+const lerp=(a,b,t)=>a+(b-a)*t;
+function toPx(lon,lat){return{x:(lon-LON0)/(LON1-LON0)*W,y:(my(lat)-MY0)/(MY1-MY0)*H}}
+function wrapH(h){while(h>6)h-=CYC;while(h<-6)h+=CYC;return h}
+function corr(a,h,lon){
+  const T=lon<COBRAS?TB.I:TB.II,r=Math.min(26,Math.max(0,(a-28)/6)),r0=Math.floor(r),r1=Math.min(26,r0+1),fr=r-r0;
+  const c=h+6,c0=Math.floor(c),c1=Math.min(12,c0+1),fc=c-c0,g=(rr,cc)=>T[rr][cc][0];
+  return lerp(lerp(g(r0,c0),g(r0,c1),fc),lerp(g(r1,c0),g(r1,c1),fc),fr)
+}
+let HC={k:""};
+function prep(h,a){
+  const k=h.toFixed(3)+"|"+a;if(HC.k==k)return HC;
+  const hf=Math.min(5,Math.floor(h)),A=[hf,hf+1].map(hh=>FD[hh].map(r=>{const sp=Math.max(0,r[3]+corr(a,hh,r[0])),t=rad(r[2]);
+    return{lon:r[0],lat:r[1],x:r[0]*60*CL,y:r[1]*60,e:sp*Math.sin(t),n:sp*Math.cos(t),est:r[4]}}));
+  HC={k:k,f:h-hf,A:A};return HC
+}
+function idw(A,x,y){
+  const d2=A.map(q=>(q.x-x)**2+(q.y-y)**2),ix=d2.map((_,i)=>i).sort((i,j)=>d2[i]-d2[j]).slice(0,5);
+  let sw=0,se=0,sn=0;for(const i of ix){const w=1/(d2[i]+.02);sw+=w;se+=w*A[i].e;sn+=w*A[i].n}
+  const dm=Math.sqrt(d2[ix[0]]),fd=dm<1?1:Math.exp(-(((dm-1)/1.2)**2));
+  return{e:se/sw*fd,n:sn/sw*fd,dm:dm}
+}
+function fld(lon,lat,h){const P=prep(wrapH(h),+$("tam").value||100),x=lon*60*CL,y=lat*60,u=idw(P.A[0],x,y),w=idw(P.A[1],x,y);return{e:lerp(u.e,w.e,P.f),n:lerp(u.n,w.n,P.f),dm:Math.min(u.dm,w.dm)}}
+function curAt(lon,lat,t){
+  if($("tsrc").value=="man"){const C=(+$("csp").value||0)*(+$("tide").value),tt=rad((+$("cdr").value||0)+(C<0?180:0)),c=Math.abs(C);return{e:c*Math.sin(tt),n:c*Math.cos(tt)}}
+  return fld(lon,lat,(+$("thr").value||0)+t)
+}
+function meanE(hh,a){const A=FD[hh].filter(r=>r[4]==0);let se=0;for(const r of A)se+=Math.max(0,r[3]+corr(a,hh,r[0]))*Math.sin(rad(r[2]));return A.length?se/A.length:0}
+const stateOf=m=>m<-.12?1:m>.12?-1:0;
+function hTxt(h){const r=Math.round(h*2)/2,a=Math.abs(r),n=Number.isInteger(a)?a:String(a).replace(".",",");return r==0?"preamar":r<0?n+" h antes da preamar":n+" h depois da preamar"}
+function stripBuild(){
+  const a=+$("tam").value||100,st=$("strip");st.innerHTML="";
+  for(let hh=-6;hh<=6;hh++){const m=meanE(hh,a),s=stateOf(m),c=document.createElement("div");c.className="sc";c.dataset.h=hh;
+    c.title=hTxt(hh)+": "+(s>0?"enchente":s<0?"vazante":"estofa");
+    c.innerHTML='<i style="height:'+Math.max(3,Math.min(36,Math.abs(m)*28))+'px;background:'+COL[s]+'"></i>'+(hh>0?"+":"")+hh;
+    c.onclick=()=>{LIVE.on=false;$("liveOn").checked=false;$("thr").value=hh;$("thr").dispatchEvent(new Event("input"))};st.appendChild(c)}
+}
+function tideDisp(h){
+  if($("tsrc").value=="man"){const t=+$("tide").value;$("tb").dataset.s=t;$("tbl").textContent=t>0?"Enchente ↑":t<0?"Vazante ↓":"Estofa";return}
+  h=wrapH(h);const a=+$("tam").value||100,hf=Math.min(5,Math.floor(h)),m=lerp(meanE(hf,a),meanE(hf+1,a),h-hf),s=stateOf(m);
+  $("tb").dataset.s=s;$("tbl").textContent=(s>0?"Enchente ↑":s<0?"Vazante ↓":"Estofa");
+  document.querySelectorAll("#strip .sc").forEach(c=>c.classList.toggle("now",Math.abs(+c.dataset.h-h)<.5));
+  $("ac").firstElementChild.setAttribute("transform","rotate("+(s>0?260:s<0?85:0)+")");$("ac").style.opacity=s==0?.25:1;
+}
+function curHour(){return(+$("thr").value||0)+(sim&&sim.tt?sim.tt:0)}
+function tideTxt(){const c=" · "+clk(Date.now()+(+$("dep").value||0)*60000+((sim&&sim.tt)||0)*3600000);return c+($("tsrc").value=="dhn"?" · maré: "+hTxt(wrapH(curHour())):"")}
+function leg(h,cur){
   const V=+$("spd").value||1,Wv=+$("wsp").value||0,wd=+$("wdr").value||0;
   const ang=nrm(wd-h),cosA=Math.cos(rad(ang)),twa=ang>180?360-ang:ang;
   let s;
   if($("mode").value=="remo")s=Math.max(.3*V,V-.2*Wv*cosA);
   else{const wf=Math.min(1,Wv/10);s=twa<40?V*wf*pf(45)*Math.cos(rad(45)):V*wf*pf(twa);s=Math.max(s,.15)}
-  const C=(+$("csp").value||0)*(+$("tide").value),t=nrm((+$("cdr").value||0)+(C<0?180:0)),c=Math.abs(C);
-  const ca=c*Math.cos(rad(t-h)),cp=c*Math.sin(rad(t-h));
+  const ca=cur.e*Math.sin(rad(h))+cur.n*Math.cos(rad(h)),cp=cur.e*Math.cos(rad(h))-cur.n*Math.sin(rad(h));
   if(Math.abs(cp)>=s)return{s,sog:null};
   const sog=Math.sqrt(s*s-cp*cp)+ca;
   return{s,sog:sog>.1?sog:null};
@@ -273,15 +354,15 @@ const fmtT=hr=>{const m=Math.round(hr*60);return m<60?m+" min":Math.floor(m/60)+
 function calc(){
   const rows=$("rows"),foot=$("foot"),st=$("status");rows.innerHTML="";foot.innerHTML="";simReset();tideUI();
   $("aw").firstElementChild.setAttribute("transform","rotate("+nrm((+$("wdr").value||0)+180)+")");
-  const cd=(+$("cdr").value||0)+((+$("tide").value)<0?180:0);
+  if($("tsrc").value=="man"){const cd=(+$("cdr").value||0)+((+$("tide").value)<0?180:0);
   $("ac").firstElementChild.setAttribute("transform","rotate("+nrm(cd)+")");
-  $("ac").style.opacity=(+$("tide").value)==0?.25:1;
+  $("ac").style.opacity=(+$("tide").value)==0?.25:1}
   st.className="status";st.textContent="Zoom: roda do mouse ou pinça. Arraste o ◆ no meio de um trecho para curvá-lo; toque nele para desfazer.";
   if(pts.length<2){rows.innerHTML='<tr><td colspan="5" style="color:var(--mu);text-align:left">Marque ao menos 2 pontos.</td></tr>';return}
   let D=0,T=0,bad=false;
   for(let i=1;i<pts.length;i++){
     const n=pts[i].o?32:1;let prev=toGeo(bez(i,0)),sd=0,stt=0,ok=true;
-    for(let j=1;j<=n;j++){const cur=toGeo(bez(i,j/n)),d=hav(prev,cur),L=leg(brg(prev,cur));sd+=d;if(L.sog)stt+=d/L.sog;else ok=false;prev=cur}
+    for(let j=1;j<=n;j++){const cur=toGeo(bez(i,j/n)),d=hav(prev,cur),L=leg(brg(prev,cur),curAt(cur.lon,cur.lat,T+stt));sd+=d;if(L.sog)stt+=d/L.sog;else ok=false;prev=cur}
     const h=brg(toGeo(pts[i-1]),toGeo(pts[i]));D+=sd;
     let tm="—",sp="—";
     if(ok){T+=stt;tm=fmtT(stt);sp=(sd/stt).toFixed(1)+" nós"}else bad=true;
@@ -290,7 +371,7 @@ function calc(){
   foot.innerHTML='<tr><td>Total</td><td>'+D.toFixed(2)+' mn</td><td colspan="3">'+(D*1.852).toFixed(2)+' km · '+(bad?'trecho sem avanço':fmtT(T))+'</td></tr>';
   if(bad){st.className="status warn";st.textContent="Em algum trecho a corrente supera a velocidade da embarcação."}
 }
-["mode","spd","wsp","wdr","tide","csp","cdr"].forEach(i=>$(i).addEventListener("input",calc));
+["mode","spd","wsp","wdr","tide","csp","cdr","tsrc","thr","tam"].forEach(i=>$(i).addEventListener("input",calc));
 draw();calc();
 
 $("bStr").onclick=()=>{pts.forEach(p=>p.o=null);draw();calc()};
@@ -311,6 +392,30 @@ function flow(arr,n,ang,sp,w,h){
     cx.strokeStyle="rgba(232,89,12,"+(Math.sin(Math.PI*p.l)*.5).toFixed(3)+")";cx.lineWidth=2.4;cx.beginPath();
     cx.moveTo(p.x,p.y);cx.quadraticCurveTo(p.x-sx*8+px*o,p.y-sy*8+py*o,p.x-sx*16,p.y-sy*16);cx.stroke()}
 }
+let FP=[];
+function rsp(p,w,h,hr){for(let i=0;i<8;i++){p.x=rnd(w);p.y=rnd(h);const g=toGeo({x:(p.x-v.tx)/v.k,y:(p.y-v.ty)/v.k}),u=fld(g.lon,g.lat,hr);if(Math.hypot(u.e,u.n)>.05&&u.dm<.45)break}p.l=0}
+function dhnFx(w,h){
+  const hr=curHour(),hh=wrapH(hr),P=prep(hh,+$("tam").value||100),t=performance.now()/1000;
+  while(FP.length<70){const p={};rsp(p,w,h,hr);p.l=rnd(1);FP.push(p)}
+  for(const p of FP){
+    p.l+=.006;if(p.l>=1){rsp(p,w,h,hr);continue}
+    const g=toGeo({x:(p.x-v.tx)/v.k,y:(p.y-v.ty)/v.k}),u=fld(g.lon,g.lat,hr),s=Math.hypot(u.e,u.n);
+    if(s<.03||u.dm>.45)continue;
+    const sx=u.e/s,sy=-u.n/s,sp=.25+s*1.3,px=-sy,py=sx,o=Math.sin(p.l*14)*3;p.x+=sx*sp;p.y+=sy*sp;
+    cx.strokeStyle=(u.e>0?"rgba(142,68,173,":"rgba(232,89,12,")+(Math.sin(Math.PI*p.l)*Math.min(.55,.2+s*.5)).toFixed(3)+")";cx.lineWidth=2.2;cx.lineCap="round";
+    cx.beginPath();cx.moveTo(p.x,p.y);cx.quadraticCurveTo(p.x-sx*7+px*o,p.y-sy*7+py*o,p.x-sx*14,p.y-sy*14);cx.stroke()}
+  for(const q of(P.f<.5?P.A[0]:P.A[1])){
+    const g=toPx(q.lon,q.lat),X=g.x*v.k+v.tx,Y=g.y*v.k+v.ty;if(X<-30||Y<-30||X>w+30||Y>h+30)continue;
+    const s=Math.hypot(q.e,q.n);
+    if(s<.08){cx.strokeStyle="rgba(123,135,148,.75)";cx.lineWidth=1.6;cx.beginPath();cx.arc(X,Y,5+3*Math.sin(t*2),0,6.283);cx.stroke();continue}
+    const L=14+Math.min(1.5,s)*20,col=q.e>0?"142,68,173":"232,89,12";
+    cx.save();cx.translate(X,Y);cx.rotate(Math.atan2(-q.n,q.e));
+    cx.strokeStyle="rgba("+col+",.9)";cx.lineWidth=2.6;cx.setLineDash([6,5]);cx.lineDashOffset=-t*(10+s*40);
+    cx.beginPath();cx.moveTo(-L/2,0);cx.lineTo(L/2,0);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle="rgba("+col+",.95)";cx.beginPath();cx.moveTo(L/2+6,0);cx.lineTo(L/2-3,-5);cx.lineTo(L/2-3,5);cx.fill();cx.restore();
+    if(v.k>.1){const tx=(q.est?"~":"")+s.toFixed(1);cx.font="11px system-ui,sans-serif";cx.lineWidth=3;cx.strokeStyle="rgba(255,255,255,.85)";cx.strokeText(tx,X+7,Y-9);cx.fillStyle="#12263a";cx.fillText(tx,X+7,Y-9)}
+  }
+}
 function fxFrame(){
   requestAnimationFrame(fxFrame);
   if(!mw.offsetParent)return;
@@ -321,18 +426,19 @@ function fxFrame(){
   const C=(+$("csp").value||0)*(+$("tide").value),ca=rad((+$("cdr").value||0)+(C<0?180:0)),c=Math.abs(C);
   cx.lineCap="round";
   drift(WP,Math.min(80,Math.round(Wv*4)),wa,.8+Wv*.15,"rgba(11,111,184,",1.2,8+Wv,.006,w,h);
-  flow(TP,c?Math.min(90,Math.round(18+c*50)):0,ca,.25+c*.6,w,h);
+  if($("tsrc").value=="man")flow(TP,c?Math.min(90,Math.round(18+c*50)):0,ca,.25+c*.6,w,h);else dhnFx(w,h);
 }
 fxFrame();
 
 /* ---------- Simulação da rota ---------- */
-function tideUI(){const t=+$("tide").value;$("tb").dataset.s=t;$("tbl").textContent=t>0?"Enchente ↑":t<0?"Vazante ↓":"Estofa"}
+function tsrcUI(){const d=$("tsrc").value=="dhn";$("dhn").style.display=d?"":"none";$("man").style.display=d?"none":"";$("strip").style.display=d?"":"none";$("leg").style.display=d?"":"none"}
+function tideUI(){tsrcUI();if($("tsrc").value=="dhn"){$("thl").textContent=hTxt(+$("thr").value);stripBuild()}tideDisp(+$("thr").value)}
 function fmtClock(h){const s=Math.round(h*3600),m=Math.floor(s/60);return m>=60?Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min":m+" min "+String(s%60).padStart(2,"0")+" s"}
 function buildSim(){
   const S=[{x:pts[0].x,y:pts[0].y,t:0,d:0,v:0}],wp=[0];let t=0,dist=0,blocked=0;
   outer:for(let i=1;i<pts.length;i++){
     const n=pts[i].o?32:1;let prev=bez(i,0);
-    for(let j=1;j<=n;j++){const cur=bez(i,j/n),a=toGeo(prev),b=toGeo(cur),d=hav(a,b),L=leg(brg(a,b));
+    for(let j=1;j<=n;j++){const cur=bez(i,j/n),a=toGeo(prev),b=toGeo(cur),d=hav(a,b),L=leg(brg(a,b),curAt(b.lon,b.lat,t));
       if(!L.sog){blocked=i;break outer}
       t+=d/L.sog;dist+=d;S.push({x:cur.x,y:cur.y,t:t,d:dist,v:L.sog});prev=cur}
     wp.push(S.length-1);
@@ -387,14 +493,87 @@ function simFrame(ts){
   trav.setAttribute("d",d);trav.setAttribute("stroke-width",4/v.k);
   let dn=1;for(let i=1;i<sim.wp.length;i++)if(S[sim.wp[i]].t<=sim.tt+1e-9)dn=i+1;
   if(dn!=sim.done){sim.done=dn;draw();renderWps()}
+  const hk=Math.round(curHour()*4);if(hk!=sim.hk){sim.hk=hk;tideDisp(curHour())}
   $("pbar").style.width=(sim.T>0?sim.tt/sim.T*100:0)+"%";
   const dist=a.d+(b.d-a.d)*f;
   if(sim.tt>=sim.T){
     sim.end=true;
     $("sinfo").textContent=sim.blocked?"O barco para antes do ponto "+(sim.blocked+1)+": nesse trecho a corrente supera a velocidade da embarcação.":"Rota concluída em "+fmtClock(sim.T)+" · "+dist.toFixed(2)+" mn.";
-  }else $("sinfo").textContent="Tempo "+fmtClock(sim.tt)+" / "+fmtClock(sim.T)+" · "+dist.toFixed(2)+" mn · "+b.v.toFixed(1)+" nós no momento";
+  }else $("sinfo").textContent="Tempo "+fmtClock(sim.tt)+" / "+fmtClock(sim.T)+" · "+dist.toFixed(2)+" mn · "+b.v.toFixed(1)+" nós no momento"+tideTxt();
 }
 requestAnimationFrame(simFrame);
+/* ---------- Tempo real: vento, tempo e maré ---------- */
+const LIVE={on:true,wx:null,tide:null,at:0};
+const BRT=-3*3600000,p2=n=>String(n).padStart(2,"0");
+const clk=ms=>{const d=new Date(ms+BRT);return p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())};
+const dirTxt=d=>["N","NE","L","SE","S","SO","O","NO"][Math.round(nrm(d)/45)%8];
+const WMO=c=>c==0?"céu limpo":c<=2?"parcialmente nublado":c==3?"nublado":c<=48?"neblina":c<=57?"garoa":c<=67?"chuva":c<=82?"pancadas de chuva":"trovoadas";
+const mfmt=z=>z.toFixed(2).replace(".",",")+" m";
+async function jget(u){const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(tm)}}
+const getWx=()=>jget("https://api.open-meteo.com/v1/forecast?latitude=-20.30&longitude=-40.27&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability&wind_speed_unit=kn&timezone=America%2FSao_Paulo&forecast_days=2");
+function windAt(T){
+  const H=LIVE.wx&&LIVE.wx.hourly;if(!H||!H.time)return null;
+  const ts=H.time.map(t=>Date.parse(t+":00-03:00"));let i=0;while(i<ts.length-2&&ts[i+1]<=T)i++;
+  const f=Math.min(1,Math.max(0,(T-ts[i])/(ts[i+1]-ts[i]))),L=k=>lerp(H[k][i],H[k][i+1],f);
+  return{s:L("wind_speed_10m"),g:L("wind_gusts_10m"),d:f<.5?H.wind_direction_10m[i]:H.wind_direction_10m[i+1],p:H.precipitation_probability?H.precipitation_probability[i]:null}
+}
+function markHW(ext){ext.sort((a,b)=>a.t-b.t);ext.forEach((e,i)=>{const a=ext[i-1],b=ext[i+1];e.hw=a&&b?e.z>=a.z&&e.z>=b.z:a?e.z>a.z:b?e.z>b.z:true});return ext}
+async function getApiTide(){
+  const B="https://tabuamare.devtu.qzz.io/api/v1",n=new Date(Date.now()+BRT),y=n.getUTCFullYear(),m=n.getUTCMonth()+1,d=n.getUTCDate();
+  const hn=await jget(B+"/harbor_names/es"),hb=(hn.data||[]).filter(h=>/VIT[ÓO]RIA/i.test(h.harbor_name)&&h.year==y)[0];
+  if(!hb)throw new Error("porto/ano indisponível");
+  const ms=[m];if(d<=2&&m>1)ms.push(m-1);if(d>=28&&m<12)ms.push(m+1);let ext=[];
+  for(const mo of ms){const j=await jget(B+"/tabua-mare/"+hb.id+"/"+mo+"/"+encodeURIComponent("[1-31]")),t=(j.data||[])[0];if(!t)continue;
+    (t.months||[]).forEach(M=>(M.days||[]).forEach(D=>(D.hours||[]).forEach(h=>{const ts=Date.parse(y+"-"+p2(M.month)+"-"+p2(D.day)+"T"+h.hour+":00-03:00");if(!isNaN(ts)&&h.level!=null)ext.push({t:ts,z:+h.level})})))}
+  if(ext.length<6)throw new Error("tábua vazia");
+  if(Math.max(...ext.map(e=>e.z))>20)ext.forEach(e=>e.z/=100);
+  markHW(ext);if(!tideAt(ext,Date.now()))throw new Error("tábua não cobre o momento");return ext
+}
+function predZ(t){
+  const d=(t-946728000000)/86400000,s=218.3165+13.17639648*d,h=280.4665+.98564736*d,ut=((t/3600000)%24+24)%24,LG=-40.3;
+  const lm=15*(ut-12)+(h-s)+LG,ls=15*(ut-12)+LG;
+  return .8+.5*Math.cos(rad(2*lm-91.8))+.21*Math.cos(rad(2*ls-95))
+}
+function predExt(t0){
+  const st=6*60000,a=t0-30*3600000,b=t0+54*3600000,out=[];let p=predZ(a-st),c=predZ(a),n;
+  for(let t=a;t<b;t+=st){n=predZ(t+st);if((c>p&&c>=n)||(c<p&&c<=n)){const den=p-2*c+n,o=den?.5*(p-n)/den:0;out.push({t:t+o*st,z:c-.25*(p-n)*o})}p=c;c=n}
+  return markHW(out)
+}
+function tideAt(ext,T){
+  const hw=ext.map((e,i)=>({e,i})).filter(o=>o.e.hw).sort((a,b)=>Math.abs(a.e.t-T)-Math.abs(b.e.t-T));
+  if(!hw.length||Math.abs(hw[0].e.t-T)>8*3600000)return null;
+  const k=hw[0].i,H=ext[k],nb=[ext[k-1],ext[k+1]].filter(Boolean),lw=nb.length?nb.reduce((s,x)=>s+x.z,0)/nb.length:H.z-1.2;
+  return{hrs:Math.max(-6,Math.min(6,(T-H.t)/3.6e6)),amp:Math.max(28,Math.min(184,Math.round((H.z-lw)*100))),next:ext.filter(e=>e.t>T).slice(0,2),prev:ext.filter(e=>e.t<=T).slice(-1)[0]}
+}
+function applyLive(){
+  const T=Date.now()+(+$("dep").value||0)*60000;$("lclock").textContent=clk(Date.now());
+  const w=windAt(T),cu=LIVE.wx&&LIVE.wx.current,td=LIVE.tide?tideAt(LIVE.tide.ext,T):null;
+  if(LIVE.on){
+    if(w){$("wsp").value=Math.round(w.s);$("wdr").value=Math.round(nrm(w.d))}
+    if(td&&$("tsrc").value=="dhn"){$("thr").value=td.hrs.toFixed(2);$("tam").value=td.amp}
+  }
+  $("lwx").textContent=cu?WMO(cu.weather_code)+" · "+Math.round(cu.temperature_2m)+" °C"+(w&&w.p!=null?" · chuva "+w.p+" %":""):"sem dados do tempo";
+  $("lwind").innerHTML=w?'💨 <b'+(w.g>=20||w.s>=15?' class="strong"':'')+'>'+Math.round(w.s)+' kn</b> de '+dirTxt(w.d)+' ('+Math.round(w.d)+'°) · rajadas '+Math.round(w.g)+' kn'+(w.g>=20||w.s>=15?' · <span class="strong">vento forte</span>':''):'💨 vento: sem conexão com a previsão';
+  if(td){const n0=td.next[0],ne=n=>(n.hw?"preamar ":"baixa-mar ")+clk(n.t)+" ("+mfmt(n.z)+")";
+    $("ltide").innerHTML='🌊 '+(n0?(n0.hw?"<b>enchente</b> (sobe)":"<b>vazante</b> (desce)"):"maré")+' · '+td.next.map(ne).join(" → ")+' · amplitude '+td.amp+' cm'}
+  else $("ltide").textContent="🌊 maré: sem dados";
+  $("lsrc").textContent="Vento/tempo: Open-Meteo · Maré: "+(LIVE.tide?LIVE.tide.src:"—")+(LIVE.at?" · atualizado "+clk(LIVE.at):"");
+  calc();
+}
+async function refreshLive(){
+  $("lsrc").textContent="Atualizando dados…";
+  if(!LIVE.tide){LIVE.tide={ext:predExt(Date.now()),src:"previsão calculada (aproximada)"};applyLive()}
+  const [wx,tb]=await Promise.allSettled([getWx(),getApiTide()]);
+  if(wx.status=="fulfilled")LIVE.wx=wx.value;
+  LIVE.tide=tb.status=="fulfilled"?{ext:tb.value,src:"Tábua DHN (API tabuamare)"}:{ext:predExt(Date.now()),src:"previsão calculada (aproximada)"};
+  LIVE.at=Date.now();applyLive()
+}
+$("liveRef").onclick=()=>refreshLive();
+$("liveOn").onchange=e=>{LIVE.on=e.target.checked;if(LIVE.on)applyLive()};
+$("dep").addEventListener("input",()=>{if(LIVE.tide)applyLive()});
+["wsp","wdr","thr","tam"].forEach(i=>$(i).addEventListener("input",e=>{if(e.isTrusted){LIVE.on=false;$("liveOn").checked=false}}));
+setInterval(()=>{if(document.hidden)return;if(Date.now()-LIVE.at>15*60000)refreshLive();else if(!sim)applyLive()},60000);
+refreshLive();
 function route(){const ids=["inicio","calculadora","guia","sobre"],h=(location.hash||"#inicio").slice(1),ok=ids.includes(h)?h:"inicio";
 document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id==ok));
 document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("act",a.getAttribute("href")=="#"+ok));
