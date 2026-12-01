@@ -141,7 +141,7 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 <section id="calculadora" class="tab"><div class="pagehead"><h1>Calculadora de rota</h1><p>Clique no mapa para traçar a rota. Arraste os pontos para ajustar.</p></div>
 <main>
 <div class="col"><section class="card">
-<div id="mapwrap"><iframe id="vfMap" title="Mapa VesselFinder" style="display:none;position:absolute;left:0;top:0;border:0;pointer-events:none;visibility:hidden"></iframe><div id="stage"><img id="map" alt="Carta náutica dos Portos de Vitória e Tubarão" src="mapa.jpg" draggable="false"><svg id="ov" viewBox="0 0 6168 4722"></svg>
+<div id="mapwrap"><iframe id="vfMap" title="Mapa VesselFinder" style="display:none;position:absolute;left:0;top:0;border:0;pointer-events:none;opacity:0;transition:opacity .25s;transform-origin:0 0"></iframe><iframe id="vfMap2" title="Mapa VesselFinder" style="display:none;position:absolute;left:0;top:0;border:0;pointer-events:none;opacity:0;transition:opacity .25s;transform-origin:0 0"></iframe><div id="stage"><img id="map" alt="Carta náutica dos Portos de Vitória e Tubarão" src="mapa.jpg" draggable="false"><svg id="ov" viewBox="0 0 6168 4722"></svg>
 <svg id="oa" viewBox="0 0 6168 4722"></svg>
 <svg id="ob" viewBox="0 0 6168 4722"><path id="trav" fill="none" stroke="#1b7f4b" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
 <g id="boat" style="display:none"><g>
@@ -158,7 +158,7 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 <div id="rd"></div></div>
 <div class="bar"><button id="bUndo">Desfazer ponto</button><button id="bClear">Limpar rota</button><button id="bStr">Retificar curvas</button><button id="bFx" class="on">Animação</button><button id="bBase">🗺 Base: Carta náutica</button></div>
 <div id="vfAdj" class="bar" style="display:none"><span class="status" style="margin:0">Ajuste do mapa VesselFinder:</span><button id="vL" title="Mover mapa para a esquerda">◀</button><button id="vU">▲</button><button id="vD">▼</button><button id="vR">▶</button><button id="vZm" title="Zoom do widget −1">Zoom −</button><button id="vZp" title="Zoom do widget +1">Zoom +</button><button id="vRs" title="Zerar ajustes">⟲</button></div>
-<div class="status" id="vfNote" style="display:none">Mapa de fundo: widget oficial do VesselFinder, travado no quadrante de Vitória e Vila Velha. A rota, a distância, o vento e a maré são desenhados por cima. Se as ilhas ou os cais não baterem com o traçado, use os botões de ajuste (Shift = passo maior).</div>
+<div class="status" id="vfNote" style="display:none">Fundo: mapa do VesselFinder. Se o traçado não bater com o mapa, <button id="vAdjBtn" style="padding:1px 8px;font-size:12px">ajustar alinhamento</button></div>
 <div class="status" id="status"></div>
 </section>
 <div class="card" id="sim">
@@ -759,25 +759,35 @@ function setBounds(virt){
   else{LAT0=CHL[0];LAT1=CHL[1];MY0=my(LAT0);MY1=my(LAT1)}
   const ny=MY1-MY0;pts.forEach((p,i)=>{const q=toPx(G[i].lon,G[i].lat);p.x=q.x;p.y=q.y;if(p.o)p.o.y*=oy/ny})
 }
-function vfDirty(){if(BASE!="vf"||vfBusy)return;$("vfMap").style.visibility="hidden";clearTimeout(vfT);vfT=setTimeout(vfSync,350)}
-function vfAdjApply(){try{localStorage.setItem("vf_adj",JSON.stringify(VFA))}catch(e){}$("vfMap").style.transform="translate("+VFA.x+"px,"+VFA.y+"px)"}
+let vfTok=0,vfFront=null;
+const vfFr=()=>[$("vfMap"),$("vfMap2")];
+function vfPlace(){
+  vfFr().forEach(fr=>{const q=fr._s;if(!q)return;const sc=v.k/q.k;
+    fr.style.transform="translate("+VFA.x+"px,"+VFA.y+"px) translate("+(v.tx-sc*q.tx)+"px,"+(v.ty-sc*q.ty)+"px) scale("+sc+")"})
+}
+function vfAdjApply(){try{localStorage.setItem("vf_adj",JSON.stringify(VFA))}catch(e){}vfPlace()}
+function vfDirty(){if(BASE!="vf"||vfBusy)return;vfPlace();clearTimeout(vfT);vfT=setTimeout(vfSync,400)}
 function vfSync(){
   if(BASE!="vf")return;const w=mw.clientWidth,h=mw.clientHeight;if(!w)return;
   let z=Math.round(Math.log2(v.k/kz(0)));z=Math.max(13,Math.min(16,z));
   const cx=Math.max(0,Math.min(W,(w/2-v.tx)/v.k)),cy=Math.max(0,Math.min(H,(h/2-v.ty)/v.k));
   vfBusy=true;v.k=kz(z);v.tx=w/2-cx*v.k;v.ty=h/2-cy*v.k;v.user=true;apply();vfBusy=false;
-  const c=toGeo({x:cx,y:cy}),fr=$("vfMap"),zz=Math.max(3,Math.min(18,z+VFA.z));
-  fr.style.width=w+"px";fr.style.height=h+"px";vfAdjApply();fr.style.visibility="hidden";fr.onload=()=>{fr.style.visibility="visible"};
-  fr.srcdoc='<!doctype html><html><body style="margin:0;overflow:hidden"><script>var width="100%";var height="'+Math.round(h)+'";var latitude="'+c.lat.toFixed(5)+'";var longitude="'+c.lon.toFixed(5)+'";var zoom="'+zz+'";var names=true;<\/script><script src="https://www.vesselfinder.com/aismap.js"><\/script></body></html>'
+  const c=toGeo({x:cx,y:cy}),zz=Math.max(3,Math.min(18,z+VFA.z)),tok=++vfTok,back=vfFront===$("vfMap")?$("vfMap2"):$("vfMap");
+  back._s={tx:v.tx,ty:v.ty,k:v.k};back.style.width=w+"px";back.style.height=h+"px";back.style.display="block";back.style.opacity="0";vfPlace();
+  const swap=()=>{if(tok!==vfTok||BASE!="vf"||vfFront===back)return;const old=vfFront;back.style.zIndex=2;back.style.opacity="1";vfFront=back;
+    if(old)setTimeout(()=>{if(old!==vfFront){old.style.opacity="0";old.style.zIndex=1}},300)};
+  back.onload=()=>setTimeout(swap,1000);setTimeout(swap,7000);
+  back.srcdoc='<!doctype html><html><body style="margin:0;overflow:hidden"><script>var width="100%";var height="'+Math.round(h)+'";var latitude="'+c.lat.toFixed(5)+'";var longitude="'+c.lon.toFixed(5)+'";var zoom="'+zz+'";var names=true;<\/script><script src="https://www.vesselfinder.com/aismap.js"><\/script></body></html>'
 }
 function setBase(b){
   if(b==BASE)return;BASE=b;const vf=b=="vf";setBounds(vf);
   $("map").style.display=vf?"none":"";mw.classList.toggle("vf",vf);
-  $("vfMap").style.display=vf?"block":"none";$("vfAdj").style.display=vf?"":"none";$("vfNote").style.display=vf?"":"none";
+  $("vfAdj").style.display="none";$("vfNote").style.display=vf?"":"none";
   $("bBase").textContent=vf?"🗺 Base: VesselFinder":"🗺 Base: Carta náutica";
-  if(!vf){$("vfMap").srcdoc="";clearTimeout(vfT)}
+  if(!vf){clearTimeout(vfT);vfTok++;vfFront=null;vfFr().forEach(f=>{f.style.display="none";f.style.opacity="0";f.srcdoc="";f._s=null})}
   fit();calc();draw();aisDraw();if(vf)vfSync()
 }
+$("vAdjBtn").onclick=()=>{const a=$("vfAdj");a.style.display=a.style.display=="none"?"":"none"};
 $("bBase").onclick=()=>setBase(BASE=="vf"?"chart":"vf");
 const vfStep=(dx,dy)=>e=>{const n=e.shiftKey?5:1;VFA.x+=dx*n;VFA.y+=dy*n;vfAdjApply()};
 $("vL").onclick=vfStep(-1,0);$("vR").onclick=vfStep(1,0);$("vU").onclick=vfStep(0,-1);$("vD").onclick=vfStep(0,1);
