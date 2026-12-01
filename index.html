@@ -100,13 +100,29 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin:2px 0 4px}
 .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
 .livebox{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:13px;line-height:1.55;margin-bottom:8px}
-.livebox .lrow{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.livebox .lrow b{margin-right:8px}
 .livebox b{font-weight:700}
 .livebox .lsrc{font-size:11px;color:var(--mu);margin-top:4px}
 .livebox .strong{color:var(--ac2)}
 #liveRef{float:right;padding:1px 8px;font-size:13px;line-height:1.4}
 .chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx);margin:0;padding-top:20px}
 .chk input{width:auto}
+#oa{position:absolute;inset:0 auto auto 0;width:6168px;height:4722px;pointer-events:none}
+#shipinfo{position:absolute;left:10px;top:10px;max-width:260px;background:rgba(255,255,255,.95);color:#12263a;border:1px solid #c9d3dd;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.4;display:none;z-index:5}
+#shipinfo a{float:right;cursor:pointer;font-size:16px;line-height:1;margin-left:10px}
+#shipinfo .mu{color:#5b6b7b}
+#aisKeyBox input{margin-bottom:2px}
+#gantt{position:absolute;left:8px;right:8px;bottom:8px;max-height:42%;overflow:auto;background:rgba(255,255,255,.94);color:#12263a;border:1px solid #c9d3dd;border-radius:10px;padding:6px 8px;font-size:11px;line-height:1.2;display:none;z-index:6}
+#gantt .gh{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:3px}
+#gantt .gh a{cursor:pointer;font-size:15px;line-height:1}
+#gantt .gr{display:flex;align-items:center;height:17px;cursor:pointer;border-radius:4px}
+#gantt .gr:hover{background:rgba(11,111,184,.1)}
+#gantt .gl{width:128px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px}
+#gantt .gt{position:relative;flex:1;height:11px;background:rgba(0,0,0,.05);border-radius:3px}
+#gantt .gb{position:absolute;top:1px;height:9px;border-radius:3px;font-size:8px;line-height:9px;color:#fff;overflow:hidden;white-space:nowrap;padding-left:3px}
+#gantt .gn{position:absolute;top:-2px;bottom:-2px;width:2px;background:#d64545;z-index:2}
+#gantt .gd{position:absolute;top:1px;width:7px;height:7px;transform:rotate(45deg);border:2px solid #7b8794;background:#fff}
+#gantt .ax{position:relative;height:12px;flex:1}
 </style>
 </head>
 <body>
@@ -122,6 +138,7 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 <main>
 <div class="col"><section class="card">
 <div id="mapwrap"><div id="stage"><img id="map" alt="Carta náutica dos Portos de Vitória e Tubarão" src="mapa.jpg" draggable="false"><svg id="ov" viewBox="0 0 6168 4722"></svg>
+<svg id="oa" viewBox="0 0 6168 4722"></svg>
 <svg id="ob" viewBox="0 0 6168 4722"><path id="trav" fill="none" stroke="#1b7f4b" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
 <g id="boat" style="display:none"><g>
 <path d="M0 -22 C8 -13 9 6 7 16 L-7 16 C-9 6 -8 -13 0 -22Z" fill="#f4ead2" stroke="#4a2f17" stroke-width="1.6"/>
@@ -131,6 +148,8 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 <g id="sail" style="display:none"><path id="sp" d="M0 0 L0 17" stroke="#4a2f17" stroke-width="5.4" stroke-linecap="round"/><path id="sp2" d="M0 0 L0 17" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle r="2" fill="#4a2f17"/></g>
 </g></g></svg></div>
 <canvas id="fx"></canvas>
+<div id="shipinfo"></div>
+<div id="gantt"></div>
 <div class="zb"><button id="zi" title="Aproximar">+</button><button id="zo" title="Afastar">−</button><button id="zf" title="Ajustar à tela">⤢</button></div>
 <div id="rd"></div></div>
 <div class="bar"><button id="bUndo">Desfazer ponto</button><button id="bClear">Limpar rota</button><button id="bStr">Retificar curvas</button><button id="bFx" class="on">Animação</button></div>
@@ -146,11 +165,25 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 <div id="leg" class="lg"><span><i style="background:#e8590c"></i>Enchente</span><span><i style="background:#8e44ad"></i>Vazante</span><span><i style="background:#7b8794"></i>Estofa</span><span>· faixa: horas em relação à preamar (clique para escolher)</span></div>
 <div id="strip"></div>
 <ol id="wps"></ol>
+</div>
+<div class="card" id="aisc">
+<div class="simhead"><h2>Navios (AIS)</h2><span class="status" id="aisSt" style="margin:0">desligado</span></div>
+<div class="bar" style="margin-top:0"><label class="chk" style="padding:0"><input type="checkbox" id="aisOn"> Mostrar navios em tempo real</label><button id="aisKeyBtn">🔑 Chave AISStream</button></div>
+<div id="aisKeyBox" style="display:none;margin-top:8px">
+<label>Chave AISStream (grátis em aisstream.io; fica só neste navegador)</label><input id="aisKeyIn" type="password" placeholder="cole sua chave" autocomplete="off">
+<label style="margin-top:6px">Proxy WebSocket (opcional, avançado)</label><input id="aisProxy" type="text" placeholder="wss://seu-proxy.exemplo.workers.dev">
+<div class="bar"><button id="aisSave" class="on">Salvar e conectar</button><button id="aisForget">Apagar chave</button></div></div>
+<div class="bar" style="margin-top:8px"><button id="vpBtn" class="on">📋 Escala de navios (Vports)</button></div>
+<div class="status" id="vpSt"></div>
+<div class="bar" style="margin-top:8px"><button id="vfBtn">🌐 Mapa VesselFinder (widget oficial)</button></div>
+<div id="vfBox" style="display:none;margin-top:8px"><div class="bar" style="margin:0 0 6px"><button id="vfCenter">Centralizar na vista do mapa</button><label class="chk" style="padding:0"><input type="checkbox" id="vfNames" checked> Nomes dos navios</label></div>
+<iframe id="vfFrame" title="Mapa VesselFinder" style="width:100%;height:360px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)"></iframe>
+<div class="status">Mapa incorporado do VesselFinder (widget oficial deles). Ele aparece ao lado da sua carta: os dados do VesselFinder não podem ser puxados para desenhar sobre ela.</div></div>
 </div></div>
 <aside class="card">
 <h2>Condições agora <button id="liveRef" title="Atualizar agora">↻</button></h2>
 <div class="livebox"><div class="lrow"><b id="lclock">--:--</b><span id="lwx">Carregando…</span></div>
-<div class="lrow" id="lwind"></div><div class="lrow" id="ltide"></div><div class="lsrc" id="lsrc"></div></div>
+<div id="lwind"></div><div id="ltide"></div><div class="lsrc" id="lsrc"></div></div>
 <div class="g2"><div><label class="chk"><input type="checkbox" id="liveOn" checked> Usar tempo real</label></div><div><label>Saída em (min)</label><input id="dep" type="number" min="0" max="720" step="5" value="0"></div></div>
 <h2>Embarcação</h2>
 <div class="g2">
@@ -202,6 +235,8 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 <p><b>Maré:</b> a enchente corre para o interior da baía e a vazante, para o mar. Informe a direção da enchente em graus, e o sentido se inverte sozinho na vazante. Na estofa a corrente é nula.</p>
 <p><b>Carta de correntes (DHN):</b> a fonte padrão usa as 13 cartas da Marinha para o canal de Vitória, de 6 h antes a 6 h depois da preamar. Escolha o momento da maré (veja a hora da preamar na Tábua de Marés) e a amplitude do dia. As setas animadas mostram a direção da corrente; o número é a velocidade em nós. Setas com “~” não têm número na carta, e a velocidade é estimada pelas vizinhas. Durante a simulação, a maré avança com o relógio do barco.</p>
 <p><b>Tempo real:</b> ao abrir, a página busca o vento e a previsão do tempo (Open-Meteo, modelos numéricos que assimilam dados de satélite) e a Tábua de Marés do Porto de Vitória. Com “Usar tempo real” ligado, o vento, o momento da maré e a amplitude são preenchidos sozinhos, e “Saída em (min)” desloca o horário de partida. Mexeu em algum campo? O tempo real desliga e o valor fica como você pôs.</p>
+<p><b>Navios (AIS) e escala da Vports:</b> marque “Mostrar navios em tempo real” (é preciso uma chave gratuita da AISStream.io, colada uma vez em “Chave AISStream”; ela fica só no seu navegador). Os navios aparecem na carta como cascos, coloridos por tipo, com o rumo e o tamanho aproximado. Toque num navio para ver tipo, velocidade, destino e, se o nome constar na escala da Vports, também o berço, os horários (ETB e ETS), a carga e a agência. O gráfico sobre o mapa mostra a escala das próximas 30 horas (atracados, na barra e esperados) e marca ● os navios que estão no AIS agora; clique numa linha para ir até o navio. O botão “Mapa VesselFinder” abre o widget oficial deles, centralizado na sua vista (fica ao lado da carta, sem sobreposição). A escala é atualizada por uma rotina automática no GitHub (veja “Ativar a escala da Vports” abaixo).</p>
+<p><b>Ativar a escala da Vports:</b> no repositório, vá em Add file → Create new file, dê o nome <code>.github/workflows/vports.yml</code>, cole o conteúdo do arquivo vports.yml e confirme. Depois abra a aba Actions, escolha “Atualizar escala Vports” e clique em Run workflow. A partir daí ela roda sozinha a cada 15 minutos e grava o arquivo vports.json.</p>
 <p><b>Dica:</b> consulte a tábua de marés e a previsão de vento do dia antes de sair.</p>
 </div></section>
 <section id="sobre" class="tab"><div class="wrap">
@@ -211,6 +246,10 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 <p>“Cartas de Correntes de Maré – Pôrto de Vitória” (DG-10-II-1), Diretoria de Hidrografia e Navegação, 1ª edição, 1962. Valores de sizígia média para navios de 5 m de calado, corrigidos pelas Tabelas I (a oeste da Ilha das Cobras) e II (a leste) conforme a amplitude da maré. Não incluem vento forte nem enchentes ou vazantes extremas.</p>
 <h2>Dados em tempo real</h2>
 <p>Vento e tempo: Open-Meteo.com (licença CC BY 4.0), modelos numéricos de previsão, não observação local. Maré: Tábua de Marés da Marinha do Brasil (DHN) obtida por API aberta de terceiros; se ela estiver indisponível, a página calcula uma previsão aproximada pelo estabelecimento do porto (3 h 10 min) e pelas amplitudes da carta. Confira sempre a Tábua oficial e a previsão da Marinha antes de sair.</p>
+<h2>Navios (AIS) e Vports</h2>
+<p>Posições recebidas da AISStream.io (rede de estações AIS em terra; a cobertura no litoral pode ter falhas). Entre dois relatórios, a posição é estimada pelo rumo e pela velocidade informados. O AIS não mostra embarcações sem transponder. A escala de navios vem das páginas públicas da Vports (Programação/Lineup e navios esperados), coletadas automaticamente, e os nomes são cruzados com os do AIS. Os horários são previsões da Vports e mudam.</p>
+<h2>VesselFinder</h2>
+<p>O mapa do VesselFinder é o widget oficial incorporado (vesselfinder.com/embed). Os termos deles não permitem coletar dados do site para montar outros mapas; por isso os navios desenhados sobre a carta vêm da AISStream.io e da Vports.</p>
 <h2>Aviso</h2>
 <p>Os valores são estimativas, com vento e maré constantes na rota inteira. Não substituem carta náutica, previsão oficial nem bom senso. Avalie sempre as condições antes de sair.</p>
 </div></section>
@@ -232,7 +271,7 @@ function brg(a,b){const dn=rad(b.lon-a.lon),y=Math.sin(dn)*Math.cos(rad(b.lat)),
 function dm(v,p,n){const s=v<0?n:p;v=Math.abs(v);const d=Math.floor(v);return d+"°"+((v-d)*60).toFixed(2).padStart(5,"0")+"′"+s}
 
 let sim=null,pts=[],v={k:.2,tx:0,ty:0,min:.1,init:false},drag=-1;
-function apply(){stage.style.transform="translate("+v.tx+"px,"+v.ty+"px) scale("+v.k+")";draw()}
+function apply(){stage.style.transform="translate("+v.tx+"px,"+v.ty+"px) scale("+v.k+")";draw();aisDraw()}
 function fit(){const w=mw.clientWidth,h=mw.clientHeight;if(!w)return;v.k=Math.min(w/W,h/H);v.min=v.k*.9;v.tx=(w-W*v.k)/2;v.ty=(h-H*v.k)/2;v.init=true;v.user=false;apply()}
 function zoomAt(cx,cy,f){const nk=Math.min(1.2,Math.max(v.min,v.k*f));f=nk/v.k;v.tx=cx-(cx-v.tx)*f;v.ty=cy-(cy-v.ty)*f;v.k=nk;v.user=true;apply()}
 function pos(e){const r=mw.getBoundingClientRect();return{x:(e.clientX-r.left-v.tx)/v.k,y:(e.clientY-r.top-v.ty)/v.k}}
@@ -241,11 +280,11 @@ function readout(e){const p=pos(e);if(p.x<0||p.y<0||p.x>W||p.y>H)return;const g=
 const P=new Map();let mode=null,start=null,pinch=null,moved=false;
 function pd(){const a=[...P.values()];return{d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,cx:(a[0].x+a[1].x)/2,cy:(a[0].y+a[1].y)/2}}
 mw.addEventListener("pointerdown",e=>{
-  if(e.target.closest(".zb"))return;
+  if(e.target.closest(".zb,#gantt,#shipinfo"))return;
   mw.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(P.size==2){mode="pinch";pinch=pd();moved=true;return}
   moved=false;start={x:e.clientX,y:e.clientY};
-  const t=e.target;if(t.dataset&&t.dataset.i!==undefined){mode="drag";drag=+t.dataset.i}else if(t.dataset&&t.dataset.h!==undefined){mode="hdrag";drag=+t.dataset.h}else mode="pan";
+  const t=e.target;if(t.dataset&&t.dataset.i!==undefined){mode="drag";drag=+t.dataset.i}else if(t.dataset&&t.dataset.h!==undefined){mode="hdrag";drag=+t.dataset.h}else if(t.dataset&&t.dataset.ais!==undefined){mode="ais";AIS.sel=t.dataset.ais}else mode="pan";
 });
 mw.addEventListener("pointermove",e=>{
   const q=P.get(e.pointerId);
@@ -261,11 +300,12 @@ mw.addEventListener("pointermove",e=>{
 function up(e){
   if(!P.has(e.pointerId))return;P.delete(e.pointerId);
   if(mode=="pan"&&!moved&&P.size==0){const p=pos(e);if(p.x>=0&&p.y>=0&&p.x<=W&&p.y<=H){pts.push(p);draw();calc();readout(e)}}
+  if(mode=="ais"&&!moved&&P.size==0)aisInfo();
   if(mode=="hdrag"&&!moved&&P.size==0){pts[drag].o=null;draw();calc()}
   if(P.size==0){mode=null;drag=-1}else if(P.size==1){mode="pan";moved=true}
 }
 mw.addEventListener("pointerup",up);mw.addEventListener("pointercancel",up);
-mw.addEventListener("wheel",e=>{e.preventDefault();const r=mw.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0015))},{passive:false});
+mw.addEventListener("wheel",e=>{if(e.target.closest("#gantt"))return;e.preventDefault();const r=mw.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0015))},{passive:false});
 $("zi").onclick=()=>zoomAt(mw.clientWidth/2,mw.clientHeight/2,1.5);
 $("zo").onclick=()=>zoomAt(mw.clientWidth/2,mw.clientHeight/2,1/1.5);
 $("zf").onclick=fit;
@@ -525,6 +565,7 @@ async function getApiTide(){
   const ms=[m];if(d<=2&&m>1)ms.push(m-1);if(d>=28&&m<12)ms.push(m+1);let ext=[];
   for(const mo of ms){const j=await jget(B+"/tabua-mare/"+hb.id+"/"+mo+"/"+encodeURIComponent("[1-31]")),t=(j.data||[])[0];if(!t)continue;
     (t.months||[]).forEach(M=>(M.days||[]).forEach(D=>(D.hours||[]).forEach(h=>{const ts=Date.parse(y+"-"+p2(M.month)+"-"+p2(D.day)+"T"+h.hour+":00-03:00");if(!isNaN(ts)&&h.level!=null)ext.push({t:ts,z:+h.level})})))}
+  ext=ext.filter((e,i,a)=>a.findIndex(x=>Math.abs(x.t-e.t)<60000)==i);
   if(ext.length<6)throw new Error("tábua vazia");
   if(Math.max(...ext.map(e=>e.z))>20)ext.forEach(e=>e.z/=100);
   markHW(ext);if(!tideAt(ext,Date.now()))throw new Error("tábua não cobre o momento");return ext
@@ -547,7 +588,7 @@ function tideAt(ext,T){
 }
 function applyLive(){
   const T=Date.now()+(+$("dep").value||0)*60000;$("lclock").textContent=clk(Date.now());
-  const w=windAt(T),cu=LIVE.wx&&LIVE.wx.current,td=LIVE.tide?tideAt(LIVE.tide.ext,T):null;
+  const cu=LIVE.wx&&LIVE.wx.current,wh=windAt(T),w=cu&&Math.abs(T-Date.now())<20*60000?{s:cu.wind_speed_10m,g:cu.wind_gusts_10m,d:cu.wind_direction_10m,p:wh?wh.p:null}:wh,td=LIVE.tide?tideAt(LIVE.tide.ext,T):null;
   if(LIVE.on){
     if(w){$("wsp").value=Math.round(w.s);$("wdr").value=Math.round(nrm(w.d))}
     if(td&&$("tsrc").value=="dhn"){$("thr").value=td.hrs.toFixed(2);$("tam").value=td.amp}
@@ -574,6 +615,153 @@ $("dep").addEventListener("input",()=>{if(LIVE.tide)applyLive()});
 ["wsp","wdr","thr","tam"].forEach(i=>$(i).addEventListener("input",e=>{if(e.isTrusted){LIVE.on=false;$("liveOn").checked=false}}));
 setInterval(()=>{if(document.hidden)return;if(Date.now()-LIVE.at>15*60000)refreshLive();else if(!sim)applyLive()},60000);
 refreshLive();
+/* ---------- Navios (AIS) ---------- */
+const AIS={on:false,ws:null,ships:new Map(),sel:null,tries:0,key:"",proxy:"",n:0,t0:0};
+try{AIS.key=localStorage.getItem("ais_key")||"";AIS.proxy=localStorage.getItem("ais_proxy")||""}catch(e){}
+$("aisKeyIn").value=AIS.key;$("aisProxy").value=AIS.proxy;
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function stype(t){
+  if(t==null)return["Tipo desconhecido","#7b8794"];
+  if(t>=70&&t<=79)return["Carga","#2e9d5b"];if(t>=80&&t<=89)return["Petroleiro","#d64545"];if(t>=60&&t<=69)return["Passageiros","#1c7ed6"];
+  if(t==30)return["Pesca","#f08c00"];if(t==31||t==32||t==52)return["Rebocador","#d4b000"];if(t==36)return["Vela","#9c36b5"];if(t==37)return["Lazer","#9c36b5"];
+  if(t>=40&&t<=49)return["Alta velocidade","#12a4b0"];if(t==50)return["Prático","#d4b000"];if(t==51)return["Busca e salvamento","#d4b000"];return["Outro","#7b8794"]
+}
+function shipPos(s,dt){let lat=s.lat,lon=s.lon;if(s.sog>=.3&&s.sog<60&&s.cog!=null&&s.cog<360){const d=s.sog*dt,c=rad(s.cog);lat+=d*Math.cos(c)/60;lon+=d*Math.sin(c)/60/Math.cos(rad(lat))}return{lat:lat,lon:lon}}
+function aisStatus(t){$("aisSt").textContent=t}
+function aisMsg(m){
+  if(m.error){aisStatus("erro: "+m.error);return}
+  const t=m.MessageType,md=m.MetaData||{},mm=m.Message||{},id=md.MMSI;if(!id||!mm[t])return;
+  const p=mm[t],s=AIS.ships.get(id)||{id:id,name:"",type:null,dest:"",len:null};
+  if(md.ShipName&&md.ShipName.trim())s.name=md.ShipName.trim();
+  if(t=="PositionReport"||t=="StandardClassBPositionReport"||t=="ExtendedClassBPositionReport"){
+    s.lat=p.Latitude!=null?p.Latitude:md.latitude;s.lon=p.Longitude!=null?p.Longitude:md.longitude;s.sog=p.Sog;s.cog=p.Cog;s.hdg=p.TrueHeading!=null&&p.TrueHeading<360?p.TrueHeading:null;s.ts=Date.now();
+    if(t=="ExtendedClassBPositionReport"){if(p.Type!=null)s.type=p.Type;if(p.Name)s.name=String(p.Name).trim()}
+  }else if(t=="ShipStaticData"){
+    if(p.Type!=null)s.type=p.Type;if(p.Destination)s.dest=String(p.Destination).trim();if(p.Name)s.name=String(p.Name).trim();
+    if(p.Dimension)s.len=(p.Dimension.A||0)+(p.Dimension.B||0)||null
+  }else if(t=="StaticDataReport"){
+    if(p.ReportA&&p.ReportA.Name)s.name=String(p.ReportA.Name).trim();
+    if(p.ReportB){if(p.ReportB.ShipType!=null)s.type=p.ReportB.ShipType;if(p.ReportB.Dimension)s.len=(p.ReportB.Dimension.A||0)+(p.ReportB.Dimension.B||0)||null}
+  }
+  if(!AIS.ships.has(id))ganttSoon();AIS.ships.set(id,s);AIS.n++
+}
+function aisConnect(){
+  aisClose(true);
+  const url=AIS.proxy||"wss://stream.aisstream.io/v0/stream";
+  if(!AIS.proxy&&!AIS.key){aisStatus("informe a chave AISStream");$("aisKeyBox").style.display="";return}
+  aisStatus("conectando…");let ws;
+  try{ws=new WebSocket(url)}catch(e){aisStatus("não foi possível abrir a conexão");return}
+  AIS.ws=ws;AIS.t0=Date.now();let got=false;
+  ws.onopen=()=>ws.send(JSON.stringify({APIKey:AIS.key,BoundingBoxes:[[[LAT0+.01,LON0-.01],[LAT1-.01,LON1+.01]]],FilterMessageTypes:["PositionReport","StandardClassBPositionReport","ExtendedClassBPositionReport","ShipStaticData","StaticDataReport"]}));
+  ws.onmessage=e=>{let m;try{m=JSON.parse(typeof e.data=="string"?e.data:"{}")}catch(x){return}if(!got){got=true;AIS.tries=0}aisMsg(m)};
+  ws.onerror=()=>{};
+  ws.onclose=()=>{if(AIS.ws!==ws)return;AIS.ws=null;if(!AIS.on)return;
+    if(!got&&++AIS.tries>=3){aisStatus("sem conexão: confira a chave ou use um proxy (veja o Guia)");return}
+    aisStatus("reconectando…");setTimeout(()=>{if(AIS.on&&!AIS.ws)aisConnect()},5000+AIS.tries*3000)}
+}
+function aisClose(keep){if(AIS.ws){const w=AIS.ws;AIS.ws=null;try{w.close()}catch(e){}}if(!keep){AIS.ships.clear();$("oa").innerHTML="";AIS.sel=null;aisInfo()}}
+function aisDraw(){
+  const g=$("oa");g.innerHTML="";if(!AIS.on)return;
+  const u=1/v.k,now=Date.now();let nm=0,tot=0,vp=0;
+  AIS.ships.forEach(s=>{
+    if(s.lat==null||now-s.ts>900000)return;tot++;
+    const age=(now-s.ts)/1000,p=shipPos(s,Math.min(age,180)/3600),q=toPx(p.lon,p.lat);
+    if(q.x<0||q.y<0||q.x>W||q.y>H)return;
+    const ty=stype(s.type),mv=s.sog>=.5&&s.sog<60,hd=s.hdg!=null?s.hdg:(s.cog!=null&&s.cog<360?s.cog:null),V=vpFor(s);
+    if(mv)nm++;if(V)vp++;
+    const loa=s.len||(V&&V.loa)||0,sc=.8+Math.min(1,loa/250)*.7;
+    const e=el("g",{transform:"translate("+q.x+" "+q.y+") scale("+(u*sc)+")","data-ais":s.id,style:"pointer-events:auto;cursor:pointer;opacity:"+(age>180?.55:1)});
+    e.appendChild(el("circle",{r:14,fill:"transparent","data-ais":s.id}));
+    if(hd==null&&!mv)e.appendChild(el("circle",{r:5,fill:ty[1],stroke:"#fff","stroke-width":1.4,"data-ais":s.id}));
+    else{
+      const r=el("g",{transform:"rotate("+(hd||0)+")","data-ais":s.id});
+      r.appendChild(el("path",{d:"M0 -13 C5 -9 5.5 4 4.5 12 L-4.5 12 C-5.5 4 -5 -9 0 -13Z",fill:ty[1],stroke:"#fff","stroke-width":1.5,"data-ais":s.id}));
+      r.appendChild(el("rect",{x:-2.6,y:3,width:5.2,height:5.5,rx:1,fill:"#fff","fill-opacity":.9,"data-ais":s.id}));
+      if(mv)r.appendChild(el("path",{d:"M-3.5 14 Q0 20 3.5 14",fill:"none",stroke:"#fff","stroke-width":1.6,opacity:.8,"data-ais":s.id}));
+      e.appendChild(r)
+    }
+    if(s.name&&(v.k>.2||(v.k>.08&&V))){const t=el("text",{x:11,y:-8,"font-size":11/sc,fill:"#12263a",stroke:"#fff","stroke-width":3/sc,"paint-order":"stroke","pointer-events":"none","font-weight":V?700:400});t.textContent=s.name+(V?" · "+V.status:"");e.appendChild(t)}
+    g.appendChild(e)
+  });
+  if(AIS.ws&&AIS.ws.readyState==1)aisStatus(tot?"ao vivo · "+tot+" navio"+(tot>1?"s":"")+" ("+nm+" em movimento"+(vp?", "+vp+" com escala Vports":"")+")":(Date.now()-AIS.t0>60000?"conectado, sem navios na carta (cobertura AIS pode ser limitada)":"conectado, aguardando navios…"))
+}
+function aisInfo(){
+  const b=$("shipinfo"),s=AIS.ships.get(+AIS.sel)||AIS.ships.get(AIS.sel);
+  if(!s){b.style.display="none";return}
+  const ty=stype(s.type),age=Math.round((Date.now()-s.ts)/1000);
+  b.innerHTML='<a id="shx">×</a><b>'+esc(s.name||"MMSI "+s.id)+'</b><br>'+esc(ty[0])+(s.len?' · '+s.len+' m':'')+'<br>'+(s.sog!=null&&s.sog<60?s.sog.toFixed(1).replace(".",",")+' nós':'velocidade n/d')+(s.cog!=null&&s.cog<360&&s.sog>=.5?' · rumo '+Math.round(s.cog)+'°':'')+(s.dest?'<br>destino: '+esc(s.dest):'')+vpHTML(s)+'<br><span class="mu">MMSI '+esc(s.id)+' · há '+age+' s</span>';
+  b.style.display="block";$("shx").onclick=()=>{AIS.sel=null;aisInfo()}
+}
+/* ---------- Escala de navios (Vports) ---------- */
+const VP={ships:[],updated:"",at:0,err:false,on:true},VPI=new Map();
+const ST={atracado:"atracado",barra:"na barra (aguardando)",esperado:"esperado"},SCOL={atracado:"#2e9d5b",barra:"#e8a100",esperado:"#7b8794"};
+function nname(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/\(.*?\)/g," ").replace(/[^A-Z0-9]+/g," ").trim()}
+function vpFor(s){return s&&s.name?VPI.get(nname(s.name))||null:null}
+const tms=x=>x?Date.parse(x):NaN;
+const dfmt=x=>{if(!x)return"—";const d=new Date(Date.parse(x)+BRT);return p2(d.getUTCDate())+"/"+p2(d.getUTCMonth()+1)+" "+p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())};
+var gT;function ganttSoon(){clearTimeout(gT);gT=setTimeout(ganttDraw,1000)}
+function vpBody(V){
+  return'<br><b>Vports:</b> '+esc(ST[V.status]||V.status)+' · berço '+esc(V.berth)+'<br>ETB '+dfmt(V.etb)+' · ETS '+dfmt(V.ets)
+   +(V.cargo&&V.cargo.length?'<br>carga: '+esc(V.cargo.map(c=>c.tipo+" "+c.total).join("; ")):'')
+   +(V.agency?'<br>agência: '+esc(V.agency):'')
+   +(V.flag?'<br>'+esc(V.flag)+(V.loa?' · '+V.loa+' m':'')+(V.draft_in?' · calado '+esc(V.draft_in):''):'')
+}
+function vpHTML(s){const V=vpFor(s);return V?vpBody(V):""}
+function vpPopup(V){const b=$("shipinfo");b.innerHTML='<a id="shx">×</a><b>'+esc(V.name)+'</b>'+vpBody(V)+'<br><span class="mu">sem sinal AIS na carta agora</span>';b.style.display="block";$("shx").onclick=()=>{b.style.display="none"}}
+function focusShip(s){const p=shipPos(s,Math.min((Date.now()-s.ts)/1000,180)/3600),q=toPx(p.lon,p.lat),w=mw.clientWidth,h=mw.clientHeight;
+  v.k=Math.min(1.2,Math.max(v.k,.35));v.tx=w/2-q.x*v.k;v.ty=h*.35-q.y*v.k;v.user=true;apply();AIS.sel=s.id;aisInfo()}
+async function vpLoad(){
+  const L=location,u=L.hostname.endsWith(".github.io")?L.hostname.split(".")[0]:"",r=L.pathname.split("/")[1]||"",t="?t="+Date.now(),urls=[];
+  if(u&&r)urls.push("https://raw.githubusercontent.com/"+u+"/"+r+"/main/vports.json"+t);
+  urls.push("vports.json"+t);
+  for(const x of urls){try{const j=await jget(x);if(j&&Array.isArray(j.ships)){VP.ships=j.ships;VP.updated=j.updated||"";VP.at=Date.now();VP.err=false;VPI.clear();VP.ships.forEach(s=>VPI.set(nname(s.name),s));ganttDraw();return}}catch(e){}}
+  VP.err=true;ganttDraw()
+}
+function ganttDraw(){
+  const G=$("gantt"),st=$("vpSt"),n=VP.ships.length;
+  const c={atracado:0,barra:0,esperado:0};VP.ships.forEach(s=>{if(c[s.status]!=null)c[s.status]++});
+  st.textContent=VP.err&&!n?"Vports: dados ainda não coletados (veja o Guia para ativar a coleta automática).":n?"Vports: "+c.atracado+" atracados · "+c.barra+" na barra · "+c.esperado+" esperados · atualizado "+dfmt(VP.updated):"Vports: sem navios na escala.";
+  if(!VP.on||!n){G.style.display="none";return}
+  const keep=G.scrollTop,now=Date.now(),t0=now-6*36e5,t1=now+30*36e5,pc=t=>Math.max(0,Math.min(100,(t-t0)/(t1-t0)*100)),ord={atracado:0,barra:1,esperado:2};
+  const seen=new Set();AIS.ships.forEach(s=>{if(s.lat!=null&&now-s.ts<900000)seen.add(nname(s.name))});
+  const rows=VP.ships.map((s,i)=>({s:s,i:i})).filter(o=>{const a=[tms(o.s.eta),tms(o.s.etb),tms(o.s.ets)].filter(x=>!isNaN(x));return a.length&&Math.max(...a)>=t0&&Math.min(...a)<=t1}).sort((x,y)=>(ord[x.s.status]-ord[y.s.status])||(tms(x.s.etb)-tms(y.s.etb)));
+  let ax="";for(let t=Math.ceil((t0+BRT)/216e5)*216e5-BRT;t<t1;t+=216e5){const d=new Date(t+BRT),h=d.getUTCHours();ax+='<span style="position:absolute;left:'+pc(t)+'%;transform:translateX(-50%);font-size:9px;color:#5b6b7b">'+(h==0?p2(d.getUTCDate())+"/"+p2(d.getUTCMonth()+1):p2(h)+"h")+'</span>'}
+  let h='<div class="gh"><span>Escala de navios · Vports ('+rows.length+')</span><a id="gx" title="Fechar">×</a></div><div class="gr"><div class="gl"></div><div class="ax">'+ax+'</div></div>';
+  rows.forEach(o=>{
+    const s=o.s,a=tms(s.eta),b=tms(s.etb),e=tms(s.ets),col=SCOL[s.status]||"#7b8794",bar=(x0,x1,bg,tx,ex)=>isNaN(x0)||isNaN(x1)||x1<=x0?"":'<div class="gb" style="left:'+pc(x0)+'%;width:'+Math.max(.6,pc(x1)-pc(x0))+'%;background:'+bg+(ex||"")+'">'+(tx||"")+'</div>';
+    let tr="";
+    if(s.status=="atracado")tr=bar(b,e,col,s.berth);
+    else if(s.status=="barra")tr=bar(a,b,"transparent","","; border:1px dashed "+col+";color:"+col)+bar(b,e,col,s.berth,";opacity:.55");
+    else tr=bar(b,e,col,s.berth,";opacity:.5")+(!isNaN(a)&&a>=t0&&a<=t1?'<div class="gd" style="left:calc('+pc(a)+'% - 4px)"></div>':"");
+    const tip=s.name+" — "+(ST[s.status]||"")+"\nBerço "+s.berth+"\nFundeio/ETA "+dfmt(s.eta)+"\nAtracação/ETB "+dfmt(s.etb)+"\nDesatracação/ETS "+dfmt(s.ets)+(s.agency?"\n"+s.agency:"")+(s.cargo&&s.cargo.length?"\nCarga: "+s.cargo.map(x=>x.tipo+" "+x.total+" ("+x.prog+")").join("; "):"");
+    h+='<div class="gr" data-i="'+o.i+'" title="'+esc(tip)+'"><div class="gl"><span style="color:'+(seen.has(nname(s.name))?"#2e9d5b":"#9aa7b4")+'">'+(seen.has(nname(s.name))?"●":"○")+'</span> '+esc(s.name)+'</div><div class="gt">'+tr+'<div class="gn" style="left:'+pc(now)+'%"></div></div></div>'
+  });
+  h+='<div style="margin-top:3px;color:#5b6b7b">● no AIS agora · ○ sem sinal · barras: berço do ETB ao ETS · tracejado: espera na barra · losango: ETA</div>';
+  G.innerHTML=h;G.style.display="block";G.scrollTop=keep;
+  $("gx").onclick=()=>{VP.on=false;$("vpBtn").classList.remove("on");ganttDraw()}
+}
+$("gantt").addEventListener("click",e=>{
+  const r=e.target.closest(".gr[data-i]");if(!r)return;const V=VP.ships[+r.dataset.i];if(!V)return;
+  const k=nname(V.name);let hit=null;AIS.ships.forEach(s=>{if(s.lat!=null&&nname(s.name)==k)hit=s});
+  if(hit&&AIS.on)focusShip(hit);else vpPopup(V)
+});
+$("vpBtn").onclick=()=>{VP.on=!VP.on;$("vpBtn").classList.toggle("on",VP.on);ganttDraw()};
+vpLoad();setInterval(()=>{if(!document.hidden)vpLoad()},5*60000);setInterval(()=>{if(!document.hidden)ganttDraw()},60000);
+/* ---------- Widget oficial do VesselFinder (incorporado) ---------- */
+function vfLoad(){
+  const w=mw.clientWidth||800,h=mw.clientHeight||500,c=toGeo({x:(w/2-v.tx)/v.k,y:(h/2-v.ty)/v.k}),z=Math.max(3,Math.min(18,Math.round(Math.log2(57930*v.k))));
+  $("vfFrame").srcdoc='<!doctype html><html><body style="margin:0"><script>var width="100%";var height="360";var latitude="'+c.lat.toFixed(4)+'";var longitude="'+c.lon.toFixed(4)+'";var zoom="'+z+'";var names='+($("vfNames").checked?"true":"false")+';<\/script><script src="https://www.vesselfinder.com/aismap.js"><\/script></body></html>'
+}
+$("vfBtn").onclick=()=>{const b=$("vfBox"),o=b.style.display=="none";b.style.display=o?"":"none";if(o)vfLoad()};
+$("vfCenter").onclick=vfLoad;$("vfNames").onchange=vfLoad;
+$("aisOn").onchange=e=>{AIS.on=e.target.checked;if(AIS.on){AIS.tries=0;aisConnect()}else{aisClose();aisStatus("desligado")}};
+$("aisKeyBtn").onclick=()=>{const k=$("aisKeyBox");k.style.display=k.style.display=="none"?"":"none"};
+$("aisSave").onclick=()=>{AIS.key=$("aisKeyIn").value.trim();AIS.proxy=$("aisProxy").value.trim();try{localStorage.setItem("ais_key",AIS.key);localStorage.setItem("ais_proxy",AIS.proxy)}catch(e){}
+  AIS.on=true;$("aisOn").checked=true;AIS.tries=0;aisConnect()};
+$("aisForget").onclick=()=>{AIS.key="";AIS.proxy="";$("aisKeyIn").value="";$("aisProxy").value="";try{localStorage.removeItem("ais_key");localStorage.removeItem("ais_proxy")}catch(e){}
+  AIS.on=false;$("aisOn").checked=false;aisClose();aisStatus("desligado")};
+setInterval(()=>{if(AIS.on){aisDraw();if(AIS.sel)aisInfo()}},1000);
+addEventListener("beforeunload",()=>aisClose(true));
 function route(){const ids=["inicio","calculadora","guia","sobre"],h=(location.hash||"#inicio").slice(1),ok=ids.includes(h)?h:"inicio";
 document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id==ok));
 document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("act",a.getAttribute("href")=="#"+ok));
